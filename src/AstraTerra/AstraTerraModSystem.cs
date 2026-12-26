@@ -321,6 +321,7 @@ public sealed class AstraTerraModSystem : ModSystem
         api.Event.MouseUp += constellationOverlayRenderer.OnMouseUp;
         api.Event.RegisterRenderer(new MeasuredRenderer(new TelescopeScopeRenderer(api), "AstraTerraTelescopeScope"), EnumRenderStage.Ortho, "AstraTerraTelescopeScope");
         astrolabePlannerRenderer = new AstrolabePlannerRenderer(api, catalog, constellationBookClient, planets, comets);
+        astrolabePlannerRenderer.ReplaceNearBodies(nearBodies);
         api.Event.RegisterRenderer(new MeasuredRenderer(astrolabePlannerRenderer, "AstraTerraAstrolabePlanner"), EnumRenderStage.Ortho, "AstraTerraAstrolabePlanner");
         api.Event.MouseDown += astrolabePlannerRenderer.OnMouseDown;
         api.Logger.Event(
@@ -425,6 +426,7 @@ public sealed class AstraTerraModSystem : ModSystem
     {
         nearBodies = replacement ?? NearBodyCatalog.Empty;
         nearBodyRenderer?.Apply(nearBodies);
+        astrolabePlannerRenderer?.ReplaceNearBodies(nearBodies);
         sextantReadingRenderer?.ReplaceNearBodies(nearBodies);
     }
 

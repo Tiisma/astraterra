@@ -17,10 +17,8 @@ namespace AstraTerra.Client.Rendering;
 /// curves the terminator and darkens the limb on its own.
 /// </para>
 /// <para>
-/// Vertices outside the globe are the ring plane, where there is no normal to speak of. Those take
-/// the body's overall lit fraction instead, so a ring dims with its planet's phase rather than
-/// blazing through the new-moon side -- reached over a short band out from the edge, so the plane
-/// never disagrees with the limb it touches.
+/// A separate ring has its own polar mesh, shadow rays and opacity. Only a legacy
+/// composite uses the phase approximation for pixels beyond the globe.
 /// </para>
 /// <para>
 /// A body's night side is drawn black rather than left out, because at night that is what it is: a
@@ -43,7 +41,7 @@ namespace AstraTerra.Client.Rendering;
 /// degrees wide stays round instead of stretching at its edges.
 /// </para>
 /// </remarks>
-public static class NearBodyMeshBuilder
+public static partial class NearBodyMeshBuilder
 {
     /// <summary>Cells a body's own globe gets across it, whatever else shares the face.</summary>
     public const int CellsAcrossGlobe = 56;
@@ -160,7 +158,8 @@ public static class NearBodyMeshBuilder
         float radius,
         int capacity,
         double daylight = 0.0,
-        IReadOnlyList<PlacedNearBody>? occluders = null)
+        IReadOnlyList<PlacedNearBody>? occluders = null,
+        IReadOnlyList<NearBodyShadows>? casters = null)
     {
         ArgumentNullException.ThrowIfNull(bodies);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(radius);
@@ -169,6 +168,13 @@ public static class NearBodyMeshBuilder
         var subdivisions = bodies.Count > 0
             ? bodies.Max(body => SubdivisionsFor(body.Body.Face.DiscFraction))
             : MinSubdivisions;
+        // Keep a constant vertex count for the lifetime of the uploaded mesh. Thin
+        // divisions and satellite shadows need more samples than a bare terminator.
+        if (bodies.Any(b => b.Body.Face.Ring is not null ||
+            (b.Body.Kind == NearBodyKind.ParentPlanet && casters is { Count: > 1 })))
+        {
+            subdivisions = Math.Max(subdivisions, 128);
+        }
         var meshData = new MeshData(
             Math.Max(1, capacity * VerticesFor(subdivisions)),
             Math.Max(1, capacity * IndicesFor(subdivisions)),
@@ -184,7 +190,7 @@ public static class NearBodyMeshBuilder
         var drawn = Math.Min(bodies.Count, capacity);
         for (var index = 0; index < drawn; index++)
         {
-            Add(meshData, bodies[index], radius, Math.Clamp(daylight, 0.0, 1.0), subdivisions, inFront);
+            Add(meshData, bodies[index], radius, Math.Clamp(daylight, 0.0, 1.0), subdivisions, inFront, casters ?? []);
         }
 
         for (var slot = drawn; slot < capacity; slot++)
@@ -261,8 +267,13 @@ public static class NearBodyMeshBuilder
         float radius,
         double daylight,
         int subdivisions,
-        IReadOnlyList<OccluderFace> occluders)
+        IReadOnlyList<OccluderFace> occluders, IReadOnlyList<NearBodyShadows> casters)
     {
+        var geometry = new NearBodyShadows(placed);
+        var sunVector = NearBodyShadows.Vector(placed.SunDirection);
+        // The static face was painted at the catalog roll. Rotate the grid into the
+        // observer's projected equator before lighting, occultation and shadow tests.
+        var (sinRoll, cosRoll) = MathF.SinCos(geometry.Roll - (float)(geometry.Ring?.Roll ?? 0));
         var direction = placed.Direction;
         var (rightX, rightY, rightZ, upX, upY, upZ) = BuildFaceAxes(direction.X, direction.Y, direction.Z);
         var halfSize = radius * MathF.Tan((float)placed.AngularDiameterDeg * MathF.PI / 360f);
@@ -284,11 +295,13 @@ public static class NearBodyMeshBuilder
         for (var row = 0; row <= subdivisions; row++)
         {
             var v = (float)row / subdivisions;
-            var offsetUp = (v * 2f) - 1f;
+            var y = (v * 2f) - 1f;
             for (var column = 0; column <= subdivisions; column++)
             {
                 var u = (float)column / subdivisions;
-                var offsetRight = (u * 2f) - 1f;
+                var x = (u * 2f) - 1f;
+                var offsetRight = x * cosRoll + y * sinRoll;
+                var offsetUp = y * cosRoll - x * sinRoll;
                 var light = LightAt(
                     offsetRight / discFraction,
                     offsetUp / discFraction,
@@ -296,6 +309,13 @@ public static class NearBodyMeshBuilder
                     sunUp,
                     sunToward,
                     placed.IlluminatedFraction) * brightness;
+                var gx = (float)(offsetRight / discFraction);
+                var gy = (float)(offsetUp / discFraction);
+                if ((casters.Count > 0 || geometry.Ring is not null) && gx * gx + gy * gy <= 1)
+                {
+                    var lit = geometry.Sunlight(geometry.Surface(gx, gy), sunVector, casters, onRing: false);
+                    light = NightSideLight * brightness + (light - NightSideLight * brightness) * lit;
+                }
                 var shade = (int)Math.Clamp(light * 255f, 0f, 255f);
 
                 // Opaque at night, so the disc occults the stars behind it. By day it draws by how
@@ -321,6 +341,16 @@ public static class NearBodyMeshBuilder
                 var hidden = occluders.Count > 0
                     ? CoveredAt(occluders, vertexX, vertexY, vertexZ)
                     : 0.0;
+
+                // A dark daytime crescent can fade into blue sky, never into the solar disc.
+                // Include a grid cell around the sun so interpolation cannot punch a hole in it.
+                if (sunToward < 0)
+                {
+                    var dx = offsetRight * halfSize / radius - sunRight / -sunToward;
+                    var dy = offsetUp * halfSize / radius - sunUp / -sunToward;
+                    var reach = .004625 + 3 * halfSize / radius / subdivisions;
+                    if (dx * dx + dy * dy < reach * reach) solid = 1;
+                }
 
                 var opacity = (int)Math.Clamp(solid * horizonFade * (1.0 - hidden) * 255.0, 0.0, 255.0);
 

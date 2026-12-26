@@ -34,6 +34,10 @@ public sealed record PlacedNearBody(
     double HorizonFade = 1.0
 )
 {
+    // Pole of the locked world's equator. The projected ring line follows the
+    // sibling orbits even when the observer travels to another latitude.
+    public SkyDirection? EquatorialPole { get; init; }
+
     /// <summary>
     /// How wide the globe itself is, as against the face it is drawn on.
     /// </summary>
@@ -105,6 +109,16 @@ public static class NearBodyRenderModel
         double localSiderealDeg,
         SkyDirection sunDirection,
         double observerLongitudeDeg = 0.0)
+        => Place(catalog, totalDays, latitudeDeg, localSiderealDeg, sunDirection, observerLongitudeDeg, false);
+
+    internal static IReadOnlyList<PlacedNearBody> Place(
+        NearBodyCatalog catalog,
+        double totalDays,
+        double latitudeDeg,
+        double localSiderealDeg,
+        SkyDirection sunDirection,
+        double observerLongitudeDeg,
+        bool includeHidden)
     {
         ArgumentNullException.ThrowIfNull(catalog);
         if (catalog.Bodies.Count == 0)
@@ -115,7 +129,7 @@ public static class NearBodyRenderModel
         var placed = new List<PlacedNearBody>(catalog.Bodies.Count);
         foreach (var body in catalog.Bodies)
         {
-            if (Place(body, totalDays, latitudeDeg, localSiderealDeg, sunDirection, observerLongitudeDeg)
+            if (Place(body, totalDays, latitudeDeg, localSiderealDeg, sunDirection, observerLongitudeDeg, includeHidden)
                 is { } visible)
             {
                 placed.Add(visible);
@@ -141,6 +155,16 @@ public static class NearBodyRenderModel
         double localSiderealDeg,
         SkyDirection sunDirection,
         double observerLongitudeDeg = 0.0)
+        => Place(body, totalDays, latitudeDeg, localSiderealDeg, sunDirection, observerLongitudeDeg, false);
+
+    internal static PlacedNearBody? Place(
+        NearBodyEntry body,
+        double totalDays,
+        double latitudeDeg,
+        double localSiderealDeg,
+        SkyDirection sunDirection,
+        double observerLongitudeDeg,
+        bool includeHidden)
     {
         ArgumentNullException.ThrowIfNull(body);
 
@@ -152,8 +176,11 @@ public static class NearBodyRenderModel
             DeclinationDeg(body, totalDays),
             latitudeDeg,
             localSiderealDeg);
-        var cutoff = HorizonCutoffDeg - (angularDiameter * 0.5);
-        if (horizontal.AltitudeDeg < cutoff)
+        var reach = body.Face.Ring is { } ring
+            ? Math.Atan(Math.Tan(angularDiameter * Math.PI / 360) * body.Face.DiscFraction * ring.Outer) * 180 / Math.PI
+            : angularDiameter * .5;
+        var cutoff = HorizonCutoffDeg - reach;
+        if (!includeHidden && horizontal.AltitudeDeg < cutoff)
         {
             return null;
         }
@@ -171,7 +198,11 @@ public static class NearBodyRenderModel
             SkyProjection.GetHorizonFadeFactor(
                 horizontal.AltitudeDeg,
                 cutoff + HorizonFadeBandDeg,
-                cutoff));
+                cutoff))
+        {
+            EquatorialPole = body.Face.Ring is null ? null :
+                new SkyDirection(0, Math.Sin(ToRadians(latitudeDeg)), -Math.Cos(ToRadians(latitudeDeg)))
+        };
     }
 
     /// <summary>

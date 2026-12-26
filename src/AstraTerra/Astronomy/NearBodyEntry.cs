@@ -15,10 +15,8 @@ public enum NearBodyKind
 /// that square the body's own disc fills.
 /// </summary>
 /// <remarks>
-/// The image is supplied by whoever authors the body rather than modelled here, because a ringed
-/// giant's face is a picture, not a parameter list. Everything outside the disc must be transparent;
-/// rings live in that margin, which is what <paramref name="DiscFraction"/> is for -- the shading
-/// pass needs to know where the globe ends and the ring plane begins.
+/// A producer may supply a globe and a separate ring for dynamic lighting. Legacy
+/// composite faces keep their transparent margin and the original phase shading.
 /// </remarks>
 /// <param name="Size">Width and height of the square image, in pixels.</param>
 /// <param name="RgbaPixels">
@@ -29,7 +27,33 @@ public enum NearBodyKind
 /// The body's own disc as a fraction of the image's half-width: 1 when the image is all globe, less
 /// when rings need room around it.
 /// </param>
-public sealed record NearBodyFace(int Size, int[] RgbaPixels, double DiscFraction);
+public sealed record NearBodyFace(int Size, int[] RgbaPixels, double DiscFraction)
+{
+    public NearBodyRing? Ring { get; init; }
+    public string? Atmosphere { get; init; }
+
+    // Keep the original face constructor for catalog producers compiled against older releases.
+    public NearBodyFace WithRing(NearBodyFace texture, double innerUv, double outerUv, double bakedOpenness,
+        double inner, double outer, double division, double opacity, double openness, double roll)
+        => this with { Ring = new NearBodyRing(texture, innerUv, outerUv, bakedOpenness,
+            inner, outer, division, opacity, openness, roll) };
+}
+
+/// <summary>UV radii are fractions of texture width. Physical radii are in globe radii.</summary>
+public sealed record NearBodyRing(NearBodyFace Texture, double InnerUv, double OuterUv, double BakedOpenness,
+    double Inner, double Outer, double Division, double Opacity, double Openness, double Roll)
+{
+    public double TransmissionAt(double radius, double penumbra = 0)
+    {
+        var edge = Math.Min(radius - Inner, Outer - radius);
+        if (Division > Inner && Division < Outer)
+        {
+            edge = Math.Min(edge, Math.Abs(radius - Division) - (Outer - Inner) * .025);
+        }
+        var coverage = penumbra > 0 ? Math.Clamp(.5 + edge / (2 * penumbra), 0, 1) : edge >= 0 ? 1 : 0;
+        return 1 - Math.Clamp(Opacity, 0, 1) * coverage;
+    }
+}
 
 /// <summary>
 /// A near body that goes round the same body the observer's world goes round: a sibling moon
@@ -185,7 +209,10 @@ public sealed record NearBodyEntry(
     NearBodyFace Face,
     NearBodyOrbit? Orbit = null,
     NearBodyTrack? Track = null
-);
+)
+{
+    public NearBodyFace? Portrait { get; init; }
+}
 
 /// <summary>
 /// The near bodies of the observer's own world, and whether Vintage Story's moon still belongs in

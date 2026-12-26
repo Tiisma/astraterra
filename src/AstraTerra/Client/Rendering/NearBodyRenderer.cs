@@ -61,6 +61,8 @@ public sealed class NearBodyRenderer : IRenderer
     private readonly Dictionary<string, BodyPass> passes = new(StringComparer.Ordinal);
     private readonly float[] modelMatrix = IdentityModelMatrix();
     private readonly List<PlacedNearBody> inFront = [];
+    private readonly List<NearBodyShadows> casters = [];
+    private readonly List<PlacedNearBody> placed = [];
 
     // Refilled each frame and handed straight over: the star pass reads it where it lies rather
     // than taking a copy, and both passes run on the render thread.
@@ -163,13 +165,25 @@ public sealed class NearBodyRenderer : IRenderer
         // The longitude goes in twice on purpose: once inside the sidereal angle, which turns the
         // star field for this observer, and once on its own, which carries the bodies fixed to the
         // ground round with it. Handing over only the first cancels it and pins them to the screen.
-        var placed = NearBodyRenderModel.Place(
+        var bodies = NearBodyRenderModel.Place(
             catalog,
             calendar.TotalDays,
             latitude,
             localSiderealAngle,
             new SkyDirection(sunPosition.X, sunPosition.Y, sunPosition.Z),
-            longitude);
+            longitude, includeHidden: true);
+        placed.Clear();
+        casters.Clear();
+        foreach (var body in bodies)
+        {
+            // Home moons use independent tracks with no common distance scale. Parent and
+            // sibling orbits share a scale, including shadow casters below our horizon.
+            if (body.Body.Kind == NearBodyKind.ParentPlanet || body.Body.Orbit is not null)
+            {
+                casters.Add(new NearBodyShadows(body));
+            }
+            if (body.HorizonFade > 0) placed.Add(body);
+        }
         if (placed.Count == 0)
         {
             SkyDiscsInFront.Clear();
@@ -230,7 +244,14 @@ public sealed class NearBodyRenderer : IRenderer
                     inFront.Add(placed[nearer]);
                 }
 
-                PassFor(placed[index].Body).Draw(shader, placed[index], SkyDistance, daylight, inFront);
+                PassFor(placed[index].Body).Draw(shader, placed[index], SkyDistance, daylight, inFront, casters);
+            }
+
+            // A ring spans many depths. Its front arc may even be nearer than a transiting moon.
+            // Blend after all globes, with individual ring vertices depth-tested against the moons.
+            foreach (var body in placed)
+            {
+                if (body.Body.Face.Ring is not null) PassFor(body.Body).DrawRing(shader);
             }
         }
         finally
@@ -306,6 +327,9 @@ public sealed class NearBodyRenderer : IRenderer
         private readonly NearBodyFace face;
         private LoadedTexture texture;
         private MeshRef? mesh;
+        private MeshRef? ringMesh;
+        private LoadedTexture? ringTexture;
+        private NearBodyShadows[] lastCasters = [];
         private bool uploaded;
         private SkyDirection lastDirection;
         private SkyDirection lastSun;
@@ -327,7 +351,8 @@ public sealed class NearBodyRenderer : IRenderer
             PlacedNearBody placed,
             float radius,
             double daylight,
-            IReadOnlyList<PlacedNearBody> occluders)
+            IReadOnlyList<PlacedNearBody> occluders,
+            IReadOnlyList<NearBodyShadows> shadows)
         {
             EnsureTexture();
             if (texture.TextureId == 0)
@@ -338,9 +363,9 @@ public sealed class NearBodyRenderer : IRenderer
             // A face is tens of thousands of vertices, and nothing about it changes quickly: the sky
             // turns, the sun moves, and both do it slowly enough that rebuilding on every frame is
             // work nobody sees. Rebuild when the geometry has actually moved.
-            if (mesh is null || HasMoved(placed, daylight, occluders))
+            if (mesh is null || HasMoved(placed, daylight, occluders) || ShadowsMoved(shadows))
             {
-                var meshData = NearBodyMeshBuilder.Build([placed], radius, capacity: 1, daylight, occluders);
+                var meshData = NearBodyMeshBuilder.Build([placed], radius, capacity: 1, daylight, occluders, shadows);
                 if (mesh is null)
                 {
                     mesh = api.Render.UploadMesh(meshData);
@@ -350,6 +375,13 @@ public sealed class NearBodyRenderer : IRenderer
                     api.Render.UpdateMesh(mesh, meshData);
                 }
 
+                if (ringTexture is { TextureId: not 0 })
+                {
+                    var data = NearBodyMeshBuilder.BuildRing(placed, radius, shadows);
+                    if (ringMesh is null) ringMesh = api.Render.UploadMesh(data);
+                    else api.Render.UpdateMesh(ringMesh, data);
+                }
+                lastCasters = shadows.ToArray();
                 lastDirection = placed.Direction;
                 lastSun = placed.SunDirection;
                 lastDaylight = daylight;
@@ -363,11 +395,34 @@ public sealed class NearBodyRenderer : IRenderer
             api.Render.RenderMesh(mesh);
         }
 
+        public void DrawRing(IStandardShaderProgram shader)
+        {
+            if (ringMesh is not null && ringTexture is not null)
+            {
+                shader.Tex2D = ringTexture.TextureId;
+                api.Render.RenderMesh(ringMesh);
+            }
+        }
+
+        private bool ShadowsMoved(IReadOnlyList<NearBodyShadows> shadows)
+        {
+            if (shadows.Count != lastCasters.Length) return true;
+            for (var i = 0; i < shadows.Count; i++)
+            {
+                var delta = lastCasters[i].Center - shadows[i].Center;
+                if (!ReferenceEquals(lastCasters[i].Body, shadows[i].Body)
+                    || delta.LengthSquared() > OccluderTolerance * OccluderTolerance) return true;
+            }
+            return false;
+        }
+
         public void Dispose()
         {
             mesh?.Dispose();
             mesh = null;
             texture.Dispose();
+            ringMesh?.Dispose();
+            ringTexture?.Dispose();
         }
 
         /// <summary>
@@ -431,6 +486,12 @@ public sealed class NearBodyRenderer : IRenderer
             texture.Width = face.Size;
             texture.Height = face.Size;
             api.Render.LoadOrUpdateTextureFromRgba(face.RgbaPixels, true, 0, ref texture);
+            if (face.Ring?.Texture is { } band)
+            {
+                var loaded = new LoadedTexture(api) { Width = band.Size, Height = band.Size };
+                api.Render.LoadOrUpdateTextureFromRgba(band.RgbaPixels, true, 0, ref loaded);
+                ringTexture = loaded;
+            }
         }
     }
 }

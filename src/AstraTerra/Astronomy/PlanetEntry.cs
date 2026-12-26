@@ -89,7 +89,10 @@ public sealed record PlanetEntry(
     PlanetDiscEntry? Disc = null,
     IReadOnlyList<PlanetMoonEntry>? Moons = null,
     double MoonPlaneTiltDeg = 0.0
-);
+)
+{
+    public NearBodyFace? Portrait { get; init; }
+}
 
 /// <summary>
 /// The shipped planet catalog: the bodies to draw, and the orbit the observer watches them from.

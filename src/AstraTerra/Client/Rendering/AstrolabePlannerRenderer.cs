@@ -37,6 +37,13 @@ public sealed class AstrolabePlannerRenderer : IRenderer
     private readonly ConstellationBookClient bookClient;
     private readonly AstrolabeConstellationTargetCache constellationTargetCache = new();
     private PlanetCatalog? planetCatalog;
+    private NearBodyFace? parentPortrait;
+    private NearBodyFace? drawnPortrait;
+    private LoadedTexture? portraitTexture;
+
+    public void ReplaceNearBodies(NearBodyCatalog bodies)
+        => parentPortrait = bodies.Bodies.FirstOrDefault(b => b.Kind == NearBodyKind.ParentPlanet)?.Portrait;
+
     private CometCatalog? cometCatalog;
     private Dictionary<string, CometEntry> cometsById;
     private IReadOnlyList<AstrolabeTarget>? planetTargets;
@@ -138,6 +145,7 @@ public sealed class AstrolabePlannerRenderer : IRenderer
 
     public void Dispose()
     {
+        portraitTexture?.Dispose();
         DeleteTexture(titleTexture);
         DeleteTexture(readingTexture);
         DeleteTexture(clockTexture);
@@ -219,7 +227,37 @@ public sealed class AstrolabePlannerRenderer : IRenderer
         var details = $"{FormatTargetName(reading.Target)} ({selectedIndex + 1}/{targets.Count}) — "
                       + $"{awayComet ?? FormatReading(reading)}{provenance}";
         var help = "Middle click: next target   Scroll: 1 hour   Sneak + scroll: 7 days   Sneak + right click: recut the plate";
+        // Never add an unidentified wanderer to the book. Show its portrait only for an
+        // existing journal target. The parent is a fixed reference, not a Keplerian target.
+        var isPlanet = selectedTarget.Kind == AstrolabeTargetKind.Planet;
+        var portrait = isPlanet
+            ? planetCatalog?.Planets.FirstOrDefault(p => p.Id == selectedTarget.SourceId)?.Portrait
+            : parentPortrait;
+        if (portrait?.Atmosphere is { } family)
+        {
+            title += isPlanet ? $" · {family}" : $" · Parent: {family}";
+        }
         RenderLines(title, details, ReadSkyClockLine(forecastTotalDays), help);
+        RenderPortrait(portrait);
+    }
+
+    private void RenderPortrait(NearBodyFace? portrait)
+    {
+        if (portrait is null || titleTexture is null) return;
+        if (!ReferenceEquals(portrait, drawnPortrait))
+        {
+            portraitTexture?.Dispose();
+            var texture = new LoadedTexture(api) { Width = portrait.Size, Height = portrait.Size };
+            api.Render.LoadOrUpdateTextureFromRgba(portrait.RgbaPixels, true, 0, ref texture);
+            portraitTexture = texture;
+            drawnPortrait = portrait;
+        }
+        var x = (api.Render.FrameWidth - titleTexture.Width) * .5f - 56;
+        if (x >= 0 && portraitTexture is { TextureId: not 0 })
+        {
+            api.Render.Render2DTexture(portraitTexture.TextureId, x, TitleTopOffset - 10,
+                48, 48, 1001f, new Vec4f(1, 1, 1, 1));
+        }
     }
 
     /// <summary>
