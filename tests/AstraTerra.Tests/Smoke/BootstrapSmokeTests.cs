@@ -77,7 +77,7 @@ public sealed class BootstrapSmokeTests
         Assert.Contains("SkyDiscReadingState.Reset()", modSystem);
 
         // The wheel reaches the disc before the hotbar does, and only while the disc is up.
-        Assert.Contains("SkyDiscReadingState.Turn(args.delta > 0 ? 1 : -1)", modSystem);
+        Assert.Contains("SkyDiscReadingState.Turn(args.DeltaYInt > 0 ? 1 : -1)", modSystem);
         Assert.Contains("api.Event.MouseWheelMove += OnMouseWheelMove", modSystem);
 
         // A figure is cut into the disc by the server, so both halves of that have to be wired up:

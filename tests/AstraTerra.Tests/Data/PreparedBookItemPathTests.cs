@@ -26,14 +26,16 @@ public sealed class PreparedBookItemPathTests
 
     private static string LocateVanillaBookJson()
     {
-        var vintageStory = Environment.GetEnvironmentVariable("VINTAGE_STORY");
+        var vintageStory = Environment.GetEnvironmentVariable("VINTAGE_STORY") ?? "/Applications/Vintage Story.app";
+        const string relativePath = "assets/survival/itemtypes/lore/book.json";
         var candidates = new[]
         {
-            vintageStory is null ? null : Path.Combine(vintageStory, "assets/survival/itemtypes/lore/book.json"),
-            "/Applications/Vintage Story.app/assets/survival/itemtypes/lore/book.json"
+            Path.Combine(vintageStory, relativePath),
+            Path.Combine(vintageStory, "Contents/Resources", relativePath),
+            Path.Combine(vintageStory, "../Resources", relativePath)
         };
 
-        var path = candidates.FirstOrDefault(candidate => candidate is not null && File.Exists(candidate));
+        var path = candidates.FirstOrDefault(File.Exists);
         Assert.True(path is not null, "Vanilla book.json was not found. Set VINTAGE_STORY or install Vintage Story.");
         return path!;
     }

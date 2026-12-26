@@ -180,7 +180,7 @@ public sealed class FoundSkyDiscTests
             File.ReadAllText("assets/astraterra/patches/pan-sky-disc-drop.json"));
         var patch = document.RootElement.EnumerateArray().Single();
 
-        Assert.Equal("game:blocktypes/wood/pan", patch.GetProperty("file").GetString());
+        Assert.Equal("game:blocktypes/wood/woodtyped/pan", patch.GetProperty("file").GetString());
         Assert.Equal("add", patch.GetProperty("op").GetString());
         Assert.Equal(
             "/attributes/panningDrops/@(bonysoil|bonysoil-.*)/-",
