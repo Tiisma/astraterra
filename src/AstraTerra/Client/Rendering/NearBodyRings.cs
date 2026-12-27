@@ -18,8 +18,12 @@ public static partial class NearBodyMeshBuilder
         var mesh = new MeshData((sectors + 1) * (bands + 1), sectors * bands * 6,
             withNormals: false, withUv: true, withRgba: true, withFlags: true) { mode = EnumDrawMode.Triangles };
         var sun = NearBodyShadows.Vector(placed.SunDirection);
-        var incidence = Math.Abs(Vector3.Dot(body.Normal, sun));
-        var brightness = placed.Body.Brightness * (.3 + .7 * Math.Sqrt(incidence));
+        var incidence = Vector3.Dot(body.Normal, sun);
+        var brightness = placed.Body.Brightness * (.3 + .7 * Math.Sqrt(Math.Abs(incidence)));
+        // The normal faces the observer. On the unlit side, sunlight has to
+        // travel through the debris before it can scatter toward the eye.
+        if (incidence < 0) brightness *= 1 - .7 * Math.Clamp(ring.Opacity, 0, 1);
+        var profile = ring.RadialRgba;
         for (var i = 0; i <= sectors; i++)
         {
             var angle = i * (2 * Math.PI / sectors);
@@ -33,13 +37,20 @@ public static partial class NearBodyMeshBuilder
                 var uv = ring.InnerUv + t * (ring.OuterUv - ring.InnerUv);
                 var offset = spoke * (float)r;
                 var point = body.Center + offset * body.Radius;
-                var projected = offset - Vector3.Dot(offset, body.Toward) * body.Toward;
-                var vertex = radius * (-body.Toward + projected * (body.Radius / (float)placed.SeparationRatio));
-                // The globe has already been drawn. Drop the far arc behind its silhouette.
-                var visible = y < 0 ? Math.Clamp((projected.Length() - 1) * 60, 0, 1) : 1;
-                var opacity = visible * placed.HorizonFade * (1 - ring.TransmissionAt(r));
-                var eyeRay = Vector3.Normalize(vertex);
-                var depth = Vector3.Dot(point, eyeRay);
+                // Project from the moon. Flattening the ring onto the planet's
+                // billboard loses the much larger apparent width of the near arc.
+                var depth = point.Length();
+                var eyeRay = point / depth;
+                var vertex = radius * eyeRay;
+                var visible = 1f;
+                if (y < 0)
+                {
+                    // Intersect this ray with the same disc used to draw the globe.
+                    var projected = offset - Vector3.Dot(offset, body.Toward) * body.Toward;
+                    var scale = (float)placed.SeparationRatio / -Vector3.Dot(point, body.Toward);
+                    visible = Math.Clamp((projected.Length() * scale - 1) * 60, 0, 1);
+                }
+                var opacity = visible * placed.HorizonFade * ring.BandOpacity(r);
                 for (var k = 0; k < casters.Count && opacity > 0; k++)
                 {
                     var moon = casters[k];
@@ -51,8 +62,10 @@ public static partial class NearBodyMeshBuilder
                 }
                 var lit = body.Sunlight(point, sun, casters, onRing: true);
                 var shade = (int)(255 * Math.Clamp(NightSideLight + brightness * lit, 0, 1));
-                mesh.AddVertexWithFlags(vertex.X, vertex.Y, vertex.Z,
-                    (float)(.5 + x * uv), (float)(.5 + y * uv * ring.BakedOpenness),
+                // Sample texel centres at the edges to avoid wrapping across the gap.
+                var u = profile is null ? .5 + x * uv : (.5 + t * (profile.Length - 1)) / profile.Length;
+                var v = profile is null ? .5 + y * uv * ring.BakedOpenness : .5;
+                mesh.AddVertexWithFlags(vertex.X, vertex.Y, vertex.Z, (float)u, (float)v,
                     ColorUtil.ColorFromRgba(shade, shade, shade, (int)(255 * opacity)), 0);
                 if (i == 0 || j == 0) continue;
                 var corner = mesh.VerticesCount - bands - 3;

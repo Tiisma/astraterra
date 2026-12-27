@@ -488,8 +488,9 @@ public sealed class NearBodyRenderer : IRenderer
             api.Render.LoadOrUpdateTextureFromRgba(face.RgbaPixels, true, 0, ref texture);
             if (face.Ring?.Texture is { } band)
             {
-                var loaded = new LoadedTexture(api) { Width = band.Size, Height = band.Size };
-                api.Render.LoadOrUpdateTextureFromRgba(band.RgbaPixels, true, 0, ref loaded);
+                var row = face.Ring.RadialRgba;
+                var loaded = new LoadedTexture(api) { Width = row?.Length ?? band.Size, Height = row is null ? band.Size : 1 };
+                api.Render.LoadOrUpdateTextureFromRgba(row ?? band.RgbaPixels, true, 0, ref loaded);
                 ringTexture = loaded;
             }
         }

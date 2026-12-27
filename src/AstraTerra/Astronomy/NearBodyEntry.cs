@@ -37,13 +37,53 @@ public sealed record NearBodyFace(int Size, int[] RgbaPixels, double DiscFractio
         double inner, double outer, double division, double opacity, double openness, double roll)
         => this with { Ring = new NearBodyRing(texture, innerUv, outerUv, bakedOpenness,
             inner, outer, division, opacity, openness, roll) };
+
+    // Optional extension for producers that measured the annulus at asset build time.
+    public NearBodyFace WithRingProfile(byte[] radialRgba)
+    {
+        if (Ring is null || radialRgba.Length < 8 || radialRgba.Length % 4 != 0) return this;
+        var samples = new int[radialRgba.Length / 4];
+        for (var i = 0; i < samples.Length; i++)
+        {
+            samples[i] = System.Buffers.Binary.BinaryPrimitives.ReadInt32LittleEndian(radialRgba.AsSpan(4 * i));
+        }
+        return this with { Ring = Ring with { RadialRgba = samples } };
+    }
 }
 
 /// <summary>UV radii are fractions of texture width. Physical radii are in globe radii.</summary>
 public sealed record NearBodyRing(NearBodyFace Texture, double InnerUv, double OuterUv, double BakedOpenness,
     double Inner, double Outer, double Division, double Opacity, double Openness, double Roll)
 {
+    // The GPU filters this row across the annulus. For a shadow, interpolate the
+    // same coverage here, without needing the full bitmap on the server.
+    public int[]? RadialRgba { get; init; }
+
     public double TransmissionAt(double radius, double penumbra = 0)
+    {
+        if (RadialRgba is not { Length: >= 2 } row || Outer <= Inner)
+            return 1 - BandOpacity(radius, penumbra);
+
+        double Blocked(double r)
+        {
+            if (r < Inner || r > Outer) return 0;
+            var u = (r - Inner) / (Outer - Inner) * (row.Length - 1);
+            var i = Math.Min((int)u, row.Length - 2);
+            var left = row[i] >>> 24;
+            var right = row[i + 1] >>> 24;
+            return BandOpacity(r) * (left + (right - left) * (u - i)) / 255;
+        }
+
+        if (penumbra <= 0) return 1 - Blocked(radius);
+        if (radius + penumbra < Inner || radius - penumbra > Outer) return 1;
+        // Five chords across the projected solar disc, weighted by chord length.
+        var step = penumbra * .4;
+        return 1 - (3 * (Blocked(radius - 2 * step) + Blocked(radius + 2 * step))
+            + 4.5 * (Blocked(radius - step) + Blocked(radius + step)) + 5 * Blocked(radius)) / 20;
+    }
+
+    // Vertex opacity excludes texture alpha. The shader applies that exactly once.
+    internal double BandOpacity(double radius, double penumbra = 0)
     {
         var edge = Math.Min(radius - Inner, Outer - radius);
         if (Division > Inner && Division < Outer)
@@ -51,7 +91,7 @@ public sealed record NearBodyRing(NearBodyFace Texture, double InnerUv, double O
             edge = Math.Min(edge, Math.Abs(radius - Division) - (Outer - Inner) * .025);
         }
         var coverage = penumbra > 0 ? Math.Clamp(.5 + edge / (2 * penumbra), 0, 1) : edge >= 0 ? 1 : 0;
-        return 1 - Math.Clamp(Opacity, 0, 1) * coverage;
+        return Math.Clamp(Opacity, 0, 1) * coverage;
     }
 }
 

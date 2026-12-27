@@ -176,9 +176,7 @@ public static class NearBodyRenderModel
             DeclinationDeg(body, totalDays),
             latitudeDeg,
             localSiderealDeg);
-        var reach = body.Face.Ring is { } ring
-            ? Math.Atan(Math.Tan(angularDiameter * Math.PI / 360) * body.Face.DiscFraction * ring.Outer) * 180 / Math.PI
-            : angularDiameter * .5;
+        var reach = AngularReach(body, angularDiameter);
         var cutoff = HorizonCutoffDeg - reach;
         if (!includeHidden && horizontal.AltitudeDeg < cutoff)
         {
@@ -203,6 +201,15 @@ public static class NearBodyRenderModel
             EquatorialPole = body.Face.Ring is null ? null :
                 new SkyDirection(0, Math.Sin(ToRadians(latitudeDeg)), -Math.Cos(ToRadians(latitudeDeg)))
         };
+    }
+
+    // A close ring extends to the tangent of its enclosing sphere. A bound
+    // based on the centre plane can drop the tips before the horizon or eclipse.
+    internal static double AngularReach(NearBodyEntry body, double diameter)
+    {
+        if (body.Face.Ring is not { } ring) return diameter * .5;
+        var outer = Math.Tan(diameter * Math.PI / 360) * body.Face.DiscFraction * ring.Outer;
+        return Math.Asin(Math.Clamp(outer, 0, 1)) * 180 / Math.PI;
     }
 
     /// <summary>

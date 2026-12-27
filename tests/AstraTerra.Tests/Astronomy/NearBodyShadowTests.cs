@@ -21,6 +21,51 @@ public sealed class NearBodyShadowTests
             direction, Sun, 30, 2, 1, distance);
 
     [Fact]
+    public void A_close_observer_sees_a_wider_near_arc_and_matching_eclipse_rays()
+    {
+        var face = Disc.WithRing(Disc, .36, .49, .235, 1.74, 3.72, 0, .74, .031, 0);
+        var planet = Planet(face) with { AngularDiameterDeg = 22.33 };
+        var body = new NearBodyShadows(planet);
+        var mesh = NearBodyMeshBuilder.BuildRing(planet, 40, [body]);
+        Vector3 Vertex(int sector, int band)
+        {
+            var i = (sector * 33 + band) * 3;
+            return Vector3.Normalize(new Vector3(mesh.xyz[i], mesh.xyz[i+1], mesh.xyz[i+2]));
+        }
+        var near = Vertex(64, 32);
+        var far = Vertex(192, 32);
+        Assert.True(Math.Abs(near.Y / near.Z) > 5 * Math.Abs(far.Y / far.Z));
+        // Away from the globe, both arcs should attenuate sunlight where they are drawn.
+        foreach (var sector in new[] { 32, 224 })
+            Assert.Equal(.26, body.SkyTransmission(Vertex(sector, 24)), 4);
+        Assert.Equal(1, body.SkyTransmission(Vector3.Normalize(new Vector3(.28f, 0, 1))));
+        var setting = planet.Body with { AngularDiameterDeg = 22.33, HourAngleDeg = 133 };
+        Assert.NotNull(NearBodyRenderModel.Place(setting, 0, 0, 0, Sun));
+        Assert.Null(NearBodyRenderModel.Place(setting with { HourAngleDeg = 144 }, 0, 0, 0, Sun));
+    }
+
+    [Fact]
+    public void A_transparent_band_passes_light_and_dense_bands_filter_it_only_once()
+    {
+        var face = Disc.WithRing(Disc, .3, .49, .2, 1.25, 2.75, 0, .75, .2, 0)
+            .WithRingProfile([255, 230, 200, 255, 210, 190, 170, 0, 255, 255, 255, 128]);
+        var ring = face.Ring!;
+        Assert.Equal(.25, ring.TransmissionAt(1.25), 6);
+        Assert.Equal(1, ring.TransmissionAt(2));
+        Assert.Equal(.625, ring.TransmissionAt(1.625), 6);
+        Assert.Equal(1 - .75 * 128 / 255, ring.TransmissionAt(2.75), 6);
+        Assert.InRange(ring.TransmissionAt(2, .12), .9, .999);
+        var body = new NearBodyShadows(Planet(face));
+        var origin = body.Surface(0, .5f);
+        Vector3 Point(float r) => body.Center + body.Major * (body.Radius * r);
+        Assert.Equal(1, body.SkyTransmission(Vector3.Normalize(Point(2))), 5);
+        Assert.Equal(.625, body.RingTransmission(origin, Vector3.Normalize(Point(1.625f) - origin)), 5);
+        var mesh = NearBodyMeshBuilder.BuildRing(Planet(face), 40, [body]);
+        Assert.Equal(.5f, mesh.Uv[16 * 2], 6);
+        Assert.InRange((int)mesh.Rgba[16 * 4 + 3], 190, 192);
+    }
+
+    [Fact]
     public void Ring_and_globe_cast_shadows_in_both_directions()
     {
         var giant = new NearBodyShadows(Planet(Ringed));

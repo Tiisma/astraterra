@@ -47,18 +47,15 @@ public readonly struct NearBodyShadows
     public Vector3 Surface(float x, float y)
         => Center + Radius * (x * Right + y * Up + MathF.Sqrt(Math.Max(0, 1 - x*x - y*y)) * Toward);
 
-    // Use the same tangent-plane projection as both meshes when sampling the solar
-    // disc from the ground. Only body-to-body shadows need a 3D ray-plane intersection.
+    // The globe is a tangent-plane disc. The ring occupies an actual plane in
+    // space, so the eye and the ground eclipse sampler must use the same ray.
     public double SkyTransmission(Vector3 ray)
     {
         var cosine = Vector3.Dot(-Toward, ray);
         if (cosine <= 0 || Radius <= 0) return 1;
         var offset = (ray / cosine + Toward) * (Center.Length() / Radius);
         if (offset.LengthSquared() <= 1) return 0;
-        if (Ring is null) return 1;
-        var u = Vector3.Dot(offset, Major);
-        var v = Vector3.Dot(offset, Vector3.Cross(Major, Toward)) / Math.Clamp(Ring.Openness, .02, 1);
-        return Ring.TransmissionAt(Math.Sqrt(u * u + v * v));
+        return RingTransmission(Vector3.Zero, ray);
     }
 
     public double RingTransmission(Vector3 point, Vector3 ray, bool finiteSun = false)

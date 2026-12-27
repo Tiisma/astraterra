@@ -464,7 +464,8 @@ public sealed class NearBodyLightController
         foreach (var body in bodies)
         {
             if (body.Body.Face.Ring is null && body.Body.Kind == NearBodyKind.ParentPlanet) continue;
-            var reach = (body.Body.Face.Ring?.Outer ?? 1) * body.GlobeAngularDiameterDeg;
+            var reach = body.Body.Face.Ring is null ? body.GlobeAngularDiameterDeg
+                : 2 * NearBodyRenderModel.AngularReach(body.Body, body.AngularDiameterDeg);
             if (2 * NearBodyLight.SeparationDeg(body.Direction, direction) <= reach + NearBodyLight.SunAngularDiameterDeg)
             {
                 contact = true;
