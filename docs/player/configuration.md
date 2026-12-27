@@ -35,11 +35,17 @@ no command.
 | `LongitudeAwareSun` | `true`, `false` | `true` | Whether world X acts as longitude. Left on, the sun, the daylight, the star field and every instrument shift east and west together, about one hour of sky per 8,300 blocks at the default `polarEquatorDistance`. Set `false` and the world keeps Vintage Story's single time zone, with the whole sky falling back to it. |
 | `DisplayedClockTime` | `local`, `universal`, `zones` | `local` | Which hour the character panel and the instruments show. `local` is continuous local solar time, `universal` is the world's own clock, `zones` rounds to whole clock hours so a world day divides into even time zones. |
 | `CalendarDisplay` | `full`, `clock`, `none` | `full` | How much of Vintage Story's own date and hour stays in the character panel. `clock` drops the date and keeps the hour; `none` drops both and the panel reads `unreckoned`, which is what makes the Sky Disc an instrument rather than decoration. |
+| `CalendarDisplayChosen` | `true`, `false` | `false` | Set by `.stars calendar`. While it is `false`, the server's `ServerDefaultCalendarDisplay` takes the place of `CalendarDisplay`. |
+| `ServerDefaultCalendarDisplay` | `full`, `clock`, `none`, empty | empty | Server only. The calendar display every client starts with until its player picks one with `.stars calendar`. Empty leaves each client on its own `CalendarDisplay`. |
+| `ServerLocksCalendarDisplay` | `true`, `false` | `false` | Server only. When `true`, `ServerDefaultCalendarDisplay` is imposed on every client and `.stars calendar` cannot change it. |
 
 `LongitudeAwareSun` is the server's decision and is sent to every client, so a client's own copy
 cannot make its sun disagree with the server's daylight. Both it and `DisplayedClockTime` need a
 restart. `CalendarDisplay` is per-client and `.stars calendar` sets it live; reopen the character
-panel to see the change.
+panel to see the change. A server sends its `ServerDefaultCalendarDisplay` to every client when it
+joins. If `ServerLocksCalendarDisplay` is `true` the client keeps it and `.stars calendar` is
+refused; otherwise the client follows it for the session until its player runs `.stars calendar`,
+which saves the player's own choice.
 
 Longitude changes everything downstream of the sun — crops, temperature, mob spawning, other mods,
 and other players on the same server keeping different hours from you. That is the feature, and it is
@@ -81,6 +87,9 @@ This is what a default file looks like after the mod has written it once.
   "SolarSystemArt": "pixel",
   "MoonArt": "vanilla",
   "CalendarDisplay": "full",
+  "CalendarDisplayChosen": false,
+  "ServerDefaultCalendarDisplay": "",
+  "ServerLocksCalendarDisplay": false,
   "LongitudeAwareSun": true,
   "DisplayedClockTime": "local",
   "StarBrightnessBias": 1.0,

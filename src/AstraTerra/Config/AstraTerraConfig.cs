@@ -30,6 +30,34 @@ public sealed class AstraTerraConfig
     public string CalendarDisplay { get; set; } = CalendarDisplayParser.FullValue;
 
     /// <summary>
+    /// True once the player has picked a calendar display with <c>.stars calendar</c>. Until then a
+    /// server's <see cref="ServerDefaultCalendarDisplay"/> takes the place of <see cref="CalendarDisplay"/>.
+    /// </summary>
+    public bool CalendarDisplayChosen { get; set; }
+
+    /// <summary>
+    /// Server only: the calendar display every client starts with until its player picks one. Empty,
+    /// the default, leaves each client on its own <see cref="CalendarDisplay"/>.
+    /// </summary>
+    public string ServerDefaultCalendarDisplay { get; set; } = string.Empty;
+
+    /// <summary>
+    /// Server only: when true, <see cref="ServerDefaultCalendarDisplay"/> is imposed on every client
+    /// and <c>.stars calendar</c> cannot change it, so the date cannot be brought back on screen.
+    /// </summary>
+    public bool ServerLocksCalendarDisplay { get; set; }
+
+    // Client only, never saved (a private field is not written to the file): the display the
+    // server has locked for this session, if any.
+    private string? serverLockedCalendarDisplay;
+
+    /// <summary>The display the server has locked for this session, or null.</summary>
+    public string? GetServerLockedCalendarDisplay() => serverLockedCalendarDisplay;
+
+    /// <summary>Locks the calendar display for this session; null lifts the lock.</summary>
+    public void SetServerLockedCalendarDisplay(string? value) => serverLockedCalendarDisplay = value;
+
+    /// <summary>
     /// When false, vanilla's sun ignores longitude and the whole world shares one time zone.
     /// </summary>
     public bool LongitudeAwareSun { get; set; } = true;
@@ -107,7 +135,9 @@ public sealed class AstraTerraConfig
         => MoonArtStyleParser.ParseOrDefault(MoonArt);
 
     public CalendarDisplay GetCalendarDisplay()
-        => CalendarDisplayParser.ParseOrDefault(CalendarDisplay);
+        => CalendarDisplayParser.TryParse(serverLockedCalendarDisplay, out var locked)
+            ? locked
+            : CalendarDisplayParser.ParseOrDefault(CalendarDisplay);
 
     public DisplayedClockTime GetDisplayedClockTime()
         => DisplayedClockTimeParser.ParseOrDefault(DisplayedClockTime);
