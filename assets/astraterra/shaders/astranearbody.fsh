@@ -12,6 +12,8 @@ layout(location = 3) out vec4 outGPosition;
 
 uniform sampler2D surfaceTex;
 uniform sampler2D ringTex;
+uniform sampler2D sunTex; // the game's own sun texture
+uniform int sunShape;     // 1 when sunTex is bound
 uniform vec4 body;
 uniform vec3 rightAxis;
 uniform vec3 upAxis;
@@ -146,6 +148,22 @@ vec3 clouds(vec2 uv, vec2 dx, vec2 dy) {
     return mix(colour,stormTint,tint)*(1.0+crest);
 }
 
+// How much of the sun the game draws lies along this ray, 0 to 1. The game
+// draws the sun as a 256-pixel quad scaled by 0.04 at 50 blocks, turned to
+// face the eye with one edge level, so its half-width on the tangent plane
+// is 5.12/50. Reading the texture's own alpha makes a body cover exactly the
+// shape that is drawn, rather than a disc around it.
+float drawnSun(vec3 ray) {
+    float d = dot(ray,sunDir);
+    if (d <= 0.0) return 0.0;
+    if (sunShape == 0) return smoothstep(.997564,.998441,d);
+    vec3 right = normalize(vec3(sunDir.z,0.0,-sunDir.x)+vec3(1e-6,0.0,0.0));
+    vec3 up = cross(sunDir,right);
+    vec2 st = vec2(dot(ray,right),dot(ray,up))/d/(2.0*.1024)+.5;
+    if (any(lessThan(st,vec2(0.0))) || any(greaterThan(st,vec2(1.0)))) return 0.0;
+    return texture(sunTex,st).a;
+}
+
 vec4 drawGlobe(vec3 ray, float pixel) {
     float distanceToBody = length(body.xyz);
     vec3 toward = -body.xyz/distanceToBody;
@@ -196,7 +214,11 @@ vec4 drawGlobe(vec3 ray, float pixel) {
     float light = material.x*(.055+.945*lit*diffuse);
     float sky = .45*material.z;
     float opacity = clamp((1.45*light-sky)/(1.0-sky)+1.0-material.z,0.,1.);
-    if(dot(ray,sunDir)>.999988) opacity=1.0;
+    // A daylit sky lets a dim limb fade out, but not in front of the sun:
+    // where the drawn sun lies behind it, the body hides it, so the sun is
+    // bitten by the limb instead of shining through, and the sky around it
+    // is left as it is.
+    opacity = max(opacity,drawnSun(ray));
     vec3 colour = albedo*light;
     float alpha = coverage*opacity;
     if (shell > 0.0 && cosine > -.18 && lit > 0.0) {

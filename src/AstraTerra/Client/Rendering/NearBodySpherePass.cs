@@ -16,6 +16,7 @@ internal sealed class NearBodySpherePass(ICoreClientAPI api, NearBodyCatalog cat
     private MeshRef? quad;
     private MeshRef? annulus;
     private LoadedTexture? bands;
+    private int sunTexture;
     private IShaderProgram? shader;
     private bool reported;
 
@@ -72,6 +73,8 @@ internal sealed class NearBodySpherePass(ICoreClientAPI api, NearBodyCatalog cat
             }
         }
         quad = api.Render.UploadMesh(GlobeMesh());
+        // The game's cached sun texture, the one it draws the sun with; 0 if it is missing.
+        sunTexture = api.Render.GetOrLoadTexture(new Vintagestory.API.Common.AssetLocation("environment/sun.png"));
     }
 
     public void Draw(List<PlacedNearBody> visible, List<NearBodyShadows> system,
@@ -91,6 +94,8 @@ internal sealed class NearBodySpherePass(ICoreClientAPI api, NearBodyCatalog cat
             program.Uniform("sunDir", sun.X, sun.Y, sun.Z);
             program.BindTexture2D("ringTex", bands?.TextureId ?? textures[visible[0].Body.Id].TextureId, 1);
             program.Uniform("ring", 0f, 0f, 0f, 0f);
+            program.Uniform("sunShape", sunTexture > 0 ? 1 : 0);
+            if (sunTexture > 0) program.BindTexture2D("sunTex", sunTexture, 2);
             NearBodyShadows parent = default;
             foreach (var owner in system)
             {
