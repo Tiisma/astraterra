@@ -46,6 +46,12 @@ public sealed class NearBodyLightPatchHost
     private readonly Harmony harmony = new("astraterra.nearbodylight");
     private bool applied;
 
+    /// <summary>
+    /// The observer's sky brightness without planetshine, or NaN when no giant is lighting this
+    /// world; see <see cref="NearBodyLightController.ApplyForObserver"/>.
+    /// </summary>
+    public static float ObserverSkyLight => controller is { } active ? active.ObserverSkyLight : float.NaN;
+
     /// <summary>Whether the game still has the methods this patch is about.</summary>
     public static bool IsAvailable => DayLightStrengthMethod is not null;
 
@@ -169,7 +175,7 @@ public sealed class NearBodyLightPatchHost
         try
         {
             var (x, z) = active.ObserverPosition();
-            setter(__instance, active.Apply(calendar, x, z, (float)getter(__instance)!));
+            setter(__instance, active.ApplyForObserver(calendar, x, z, (float)getter(__instance)!));
         }
         catch (Exception)
         {

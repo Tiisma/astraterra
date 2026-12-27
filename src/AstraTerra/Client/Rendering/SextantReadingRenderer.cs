@@ -423,7 +423,7 @@ public sealed class SextantReadingRenderer : IRenderer
 
     private bool CanSightStars()
         => catalog is not null
-            && (SkyStarSunMoonRenderer.ForceDaylightStars || 1.0 - api.World.Calendar.DayLightStrength > 0.02);
+            && (SkyStarSunMoonRenderer.ForceDaylightStars || 1.0 - SkyDaylight.Read(api) > 0.02);
 
     /// <summary>
     /// How far below the middle of the eyepiece the horizon stands, or null when it is outside it.

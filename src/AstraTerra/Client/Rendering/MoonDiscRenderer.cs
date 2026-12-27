@@ -167,7 +167,7 @@ public sealed class MoonDiscRenderer : IRenderer
 
         var render = api.Render;
         var shader = render.StandardShader;
-        var daylight = (float)Math.Clamp(calendar.DayLightStrength, 0.0, 1.0);
+        var daylight = (float)SkyDaylight.Read(api);
 
         render.GlDisableCullFace();
         render.GLDisableDepthTest();

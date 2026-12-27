@@ -69,6 +69,14 @@ public sealed class NearBodyLightController
     private NearBodyLightSource? source;
     private bool enabled = true;
 
+    // Written by the client's tick, read by every lighting query on any thread. One float, so a
+    // reader sees either the old share or the new one, never a torn value.
+    private float planetshineWeatherShare = 1f;
+
+    // How bright the observer's sky is, eclipse included but planetshine left out. NaN until the
+    // client's calendar has been through ApplyForObserver once.
+    private float observerSkyLight = float.NaN;
+
     public NearBodyLightController(int cacheCapacity = NearBodyIlluminationCache.DefaultCapacity)
     {
         illuminationCache = new NearBodyIlluminationCache(cacheCapacity);
@@ -207,8 +215,66 @@ public sealed class NearBodyLightController
             return vanillaStrength;
         }
 
-        return Combine(vanillaStrength, IlluminationAt(calendar, x, z));
+        var illumination = IlluminationAt(calendar, x, z);
+        var share = Volatile.Read(ref planetshineWeatherShare);
+        if (share < 1f && illumination != NearBodyIllumination.None)
+        {
+            illumination = illumination with { PlanetshineStrength = illumination.PlanetshineStrength * share };
+        }
+
+        return Combine(vanillaStrength, illumination);
     }
+
+    /// <summary>
+    /// How much of the giant's reflected light gets through the weather, 1 under a clear sky.
+    /// </summary>
+    /// <remarks>
+    /// Applied after the cache, which is keyed on time and place only: the weather changes on its
+    /// own clock, and a cloud deck dims planetshine exactly as it dims a full moon. Only the client
+    /// sets it; the server keeps lighting for spawning and growth as it was.
+    /// </remarks>
+    public void SetPlanetshineWeatherShare(double share)
+        => Volatile.Write(ref planetshineWeatherShare, (float)Math.Clamp(share, 0.0, 1.0));
+
+    /// <summary>The share last set by <see cref="SetPlanetshineWeatherShare"/>.</summary>
+    public float PlanetshineWeatherShare => Volatile.Read(ref planetshineWeatherShare);
+
+    /// <summary>
+    /// <see cref="Apply"/> for the player's own position, which also keeps the sky's brightness
+    /// there for the renderers.
+    /// </summary>
+    /// <remarks>
+    /// The calendar's day-light strength is the light on the ground, and under a full giant that is
+    /// half a day's worth at midnight. The sky itself is still black: planetshine lights what it
+    /// falls on, not the air between the observer and the stars. Anything that asks "how bright is
+    /// the sky behind this body?" must read <see cref="ObserverSkyLight"/> instead, or a moon
+    /// crossing a giant at night is drawn as if against a daytime sky and goes translucent.
+    /// </remarks>
+    public float ApplyForObserver(IGameCalendar? calendar, double x, double z, float vanillaStrength)
+    {
+        if (calendar is null || !IsActive)
+        {
+            Volatile.Write(ref observerSkyLight, float.NaN);
+            return vanillaStrength;
+        }
+
+        var illumination = IlluminationAt(calendar, x, z);
+        Volatile.Write(ref observerSkyLight, SkyStrength(vanillaStrength, illumination));
+        return Apply(calendar, x, z, vanillaStrength);
+    }
+
+    /// <summary>
+    /// The sky's own brightness at the observer, NaN when nothing has been worked out: the caller
+    /// then falls back to the calendar's day-light strength.
+    /// </summary>
+    public float ObserverSkyLight => IsActive ? Volatile.Read(ref observerSkyLight) : float.NaN;
+
+    /// <summary>
+    /// What the eclipse leaves of the sky's daylight, with planetshine left out: the sky a body is
+    /// seen against, not the light on the ground.
+    /// </summary>
+    public static float SkyStrength(float vanillaStrength, NearBodyIllumination illumination)
+        => Combine(vanillaStrength, illumination with { PlanetshineStrength = 0.0 });
 
     /// <summary>
     /// Puts the giant's two terms onto the value vanilla worked out without knowing about it.
