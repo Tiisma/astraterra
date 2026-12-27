@@ -222,6 +222,7 @@ public sealed class AstraTerraModSystem : ModSystem
         AstrolabePlateDraft.Reset();
         SextantReadingState.Reset();
         SunGlarePolicy.Reset();
+        SkyAtmospherePolicy.Reset();
         SkyDiscReadingState.Reset();
         StarPlateState.Reset();
         SkyDiscMeshes.Reset();
@@ -543,6 +544,7 @@ public sealed class AstraTerraModSystem : ModSystem
         serverLongitudeAwareSunInstaller.SetWorldTilt(worldObliquityDeg);
         serverLongitudeAwareSunInstaller.SetSunGlare(config.ServerSunGlare);
         serverLongitudeAwareSunInstaller.SetDefaultSunShape(config.ServerDefaultSunShape);
+        serverLongitudeAwareSunInstaller.SetSkyAtmosphere(config.ServerSkyAtmosphere);
         serverNearBodyLightInstaller = NearBodyLightInstaller.StartServer(
             api,
             config.NearBodyLighting,
@@ -589,6 +591,7 @@ public sealed class AstraTerraModSystem : ModSystem
         AstrolabePlateDraft.Reset();
         SextantReadingState.Reset();
         SunGlarePolicy.Reset();
+        SkyAtmospherePolicy.Reset();
         SkyDiscReadingState.Reset();
         StarPlateState.Reset();
         SkyLyingState.Reset();

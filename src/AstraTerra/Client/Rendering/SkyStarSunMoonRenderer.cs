@@ -1043,7 +1043,7 @@ public static class SkyStarSunMoonRenderer
                 // star's glow and its core sit in different meshes.
                 drawnCount += DrawBillboardBatch(clientApi, shader, brightStarMesh, BrightStarBillboards.Count, brightStarTextureId, starResidualRotation, modelMatrixBuffer, fogOpacity);
                 drawnCount += DrawBillboardBatch(clientApi, shader, faintStarMesh, FaintStarBillboards.Count, dimStarTextureId, starResidualRotation, modelMatrixBuffer, fogOpacity);
-                drawnCount += DrawBillboardBatch(clientApi, shader, planetMesh, PlanetBillboards.Count, planetTextureId, starResidualRotation, modelMatrixBuffer, SkyAtmosphere.WeatherOpacity(skyAir));
+                drawnCount += DrawBillboardBatch(clientApi, shader, planetMesh, PlanetBillboards.Count, planetTextureId, starResidualRotation, modelMatrixBuffer, SkyAtmospherePolicy.ServerEnabled ? SkyAtmosphere.WeatherOpacity(skyAir) : fogOpacity);
 
                 for (var index = 0; index < visibleStars.Count; index++)
                 {
@@ -1359,7 +1359,9 @@ public static class SkyStarSunMoonRenderer
 
             // The air at the planet's altitude: dimmer and redder low down, veiled more by day. The
             // weather is left to the batch's uniform, so a passing cloud does not rebuild the mesh.
-            var look = SkyAtmosphere.LookAt(planet.AltitudeDeg, new SkyAir(1.0 - naturalDarkness, 0.0, 1.0));
+            var look = SkyAtmospherePolicy.ServerEnabled
+                ? SkyAtmosphere.LookAt(planet.AltitudeDeg, new SkyAir(1.0 - naturalDarkness, 0.0, 1.0))
+                : AtmosphereLook.None;
             var alpha = (float)Math.Clamp(planet.Brightness * behindGlobe * look.Opacity, 0.0, 1.0);
             var tintR = planet.TintR * look.Red;
             var tintG = planet.TintG * look.Green;
@@ -1918,7 +1920,9 @@ public static class SkyStarSunMoonRenderer
         // the sky hands over is the horizon fade and the daylight -- which is why it goes to alpha
         // rather than to the colour, so a planet low down thins out rather than dims to grey. The
         // only tint is the air's, judged at the middle of the picture.
-        var look = SkyAtmosphere.LookAt(DiscAltitudeDeg(disc), skyAir);
+        var look = SkyAtmospherePolicy.ServerEnabled
+            ? SkyAtmosphere.LookAt(DiscAltitudeDeg(disc), skyAir)
+            : AtmosphereLook.None;
         var alpha = (float)Math.Clamp(disc.Brightness * look.Opacity, 0.0, 1.0);
         var tint = Set(ScratchTint, look.Red, look.Green, look.Blue, alpha);
 

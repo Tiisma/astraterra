@@ -26,12 +26,13 @@ change those with the game closed.
 | `MilkyWayBrightness` | `0.0` to `2.0` | `1.0` | Scales the band's glow on top of the darkness and moonlight it already answers to. `0` switches the band off for a plain star field. The band is hidden anyway once another mod replaces the star catalog (a generated sky draws its own galaxy). |
 | `StarBrightnessBias` | a multiplier, `1.0` is unchanged | `1.0` | Scales how brightly the whole star pass draws, before darkness is applied. Raising it brightens faint stars faster than bright ones, because the magnitude curve is already compressed at the bright end. |
 | `GuideStarHighlightStrength` | a multiplier | `1.15` | How much brighter a guide star draws in the constellation overlay. Used as the larger of it and `StarBrightnessBias`, so lowering it below the bias does nothing. |
+| `ServerSkyAtmosphere` | `true`, `false` | `true` | Server only. Draws the giant, its moons, the planets and the moon through the air: dimmer and redder near the horizon, paler there by day, veiled by cloud and fog, and shivering slightly in a telescope. `false` draws them as they look overhead, wherever they are. Sent to every client; there is no client setting. |
 
 `.stars starfield`, `.stars sky-grid`, `.stars solar-system`, `.stars moon` and `.stars sun` set the
 first five without a restart. A server sends its `ServerDefaultSunShape` to every client when it
 joins; the client follows it for the session until its player runs `.stars sun`, which saves the
 player's own choice. `MilkyWayBrightness`, `StarBrightnessBias` and `GuideStarHighlightStrength` have
-no command.
+no command. `ServerSkyAtmosphere` is read from the server's file when it starts.
 
 ## The clock, and where you stand
 

@@ -135,6 +135,22 @@ public sealed class SkyAtmosphereTests
         Assert.Equal(0.05f, SkyAtmosphere.DayTintGreen);
     }
 
+    [Fact]
+    public void The_Air_Is_On_Until_A_Server_Turns_It_Off()
+    {
+        Assert.True(new LongitudeAwareSunConfigPacket().SkyAtmosphereEnabled);
+        try
+        {
+            SkyAtmospherePolicy.ServerEnabled = false;
+            SkyAtmospherePolicy.Reset();
+            Assert.True(SkyAtmospherePolicy.ServerEnabled);
+        }
+        finally
+        {
+            SkyAtmospherePolicy.Reset();
+        }
+    }
+
     private static string RepositoryRoot()
     {
         var directory = new DirectoryInfo(AppContext.BaseDirectory);

@@ -47,6 +47,18 @@ public sealed class LongitudeAwareSunConfigPacket
     public bool DefaultCalendarDisplayLocked;
 
     /// <summary>
+    /// Whether the sky is drawn through the air: low bodies dimmed and reddened, the daylight veil
+    /// near the horizon, the weather over the near bodies and planets, and the seeing. True from a
+    /// server that does not know the field.
+    /// </summary>
+    /// <remarks>
+    /// Required, so a false is written: protobuf-net leaves a false bool out, and the client would
+    /// then keep this field's true.
+    /// </remarks>
+    [ProtoMember(6, IsRequired = true)]
+    public bool SkyAtmosphereEnabled = true;
+
+    /// <summary>
     /// The sun shape a client uses until its player picks one, or null to leave clients alone.
     /// </summary>
     /// <remarks>
@@ -321,6 +333,7 @@ public sealed class LongitudeAwareSunInstaller : IDisposable
     private bool serverCalendarDisplayLocked;
     private string? serverDefaultSunShape;
     private Action<string?, bool>? onDefaultCalendarDisplay;
+    private bool serverSkyAtmosphereEnabled = true;
     private bool disposed;
     private bool waitingWarningLogged;
     private long solarRevision;
@@ -405,6 +418,13 @@ public sealed class LongitudeAwareSunInstaller : IDisposable
     /// <summary>Sets the server policy sent to each joining player. Defaults to off.</summary>
     public void SetSunGlare(bool enabled) => serverSunGlareEnabled = enabled;
 
+    /// <summary>Sets whether each joining player sees the sky through the air. Defaults to on.</summary>
+    public void SetSkyAtmosphere(bool enabled)
+    {
+        serverSkyAtmosphereEnabled = enabled;
+        serverApi?.Logger.Event("AstraTerra startup step: sky atmosphere server policy: enabled={0}", enabled);
+    }
+
     /// <summary>Sets the sun shape each joining player starts with; empty or null sends none.</summary>
     public void SetDefaultSunShape(string? shape)
         => serverDefaultSunShape = string.IsNullOrWhiteSpace(shape) ? null : shape;
@@ -464,6 +484,8 @@ public sealed class LongitudeAwareSunInstaller : IDisposable
             packet.Enabled,
             packet.WorldTiltEnabled);
         onDefaultCalendarDisplay?.Invoke(packet.DefaultCalendarDisplay, packet.DefaultCalendarDisplayLocked);
+        SkyAtmospherePolicy.ServerEnabled = packet.SkyAtmosphereEnabled;
+        api.Logger.Event("AstraTerra startup step: sky atmosphere policy received: enabled={0}", packet.SkyAtmosphereEnabled);
         OnDefaultSunShape?.Invoke(packet.DefaultSunShape);
     }
 
@@ -477,6 +499,7 @@ public sealed class LongitudeAwareSunInstaller : IDisposable
                 WorldTiltEnabled = serverWorldTiltEnabled,
                 DefaultCalendarDisplay = serverDefaultCalendarDisplay,
                 DefaultCalendarDisplayLocked = serverCalendarDisplayLocked,
+                SkyAtmosphereEnabled = serverSkyAtmosphereEnabled,
                 DefaultSunShape = serverDefaultSunShape
             },
             player);

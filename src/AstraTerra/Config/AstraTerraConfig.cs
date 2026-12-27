@@ -163,6 +163,14 @@ public sealed class AstraTerraConfig
     public bool ServerSunGlare { get; set; }
 
     /// <summary>
+    /// Server only: when true, the near bodies, planets and moon are seen through the air -- dimmer
+    /// and redder low down, veiled more by day near the horizon and by cloud and fog, with a slight
+    /// shiver in an eyepiece. On by default. Sent to every client; players have no setting of
+    /// their own.
+    /// </summary>
+    public bool ServerSkyAtmosphere { get; set; } = true;
+
+    /// <summary>
     /// Which hour the player sees on the character panel and instruments. The world's stored clock
     /// remains universal regardless.
     /// </summary>

@@ -172,7 +172,9 @@ public sealed class MoonDiscRenderer : IRenderer
         // The air in front of the moon: dimmer and redder low down, veiled by the weather and more
         // by day near the horizon. The sun's cut-out is left alone: it hides sunlight, not the moon.
         var altitudeDeg = Math.Asin(Math.Clamp(direction.Y, -1.0, 1.0)) * 180.0 / Math.PI;
-        var look = SkyAtmosphere.LookAt(altitudeDeg, SkyAirReader.Read(api));
+        var look = SkyAtmospherePolicy.ServerEnabled
+            ? SkyAtmosphere.LookAt(altitudeDeg, SkyAirReader.Read(api))
+            : AtmosphereLook.None;
 
         render.GlDisableCullFace();
         render.GLDisableDepthTest();

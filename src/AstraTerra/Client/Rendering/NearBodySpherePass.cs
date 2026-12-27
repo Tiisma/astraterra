@@ -172,6 +172,13 @@ internal sealed class NearBodySpherePass(ICoreClientAPI api, NearBodyCatalog cat
     /// <summary>The air in front of this body: the weather, and the seeing at its altitude.</summary>
     private static void SetAtmosphere(IShaderProgram program, PlacedNearBody placed, SkyAir air, double seconds)
     {
+        if (!SkyAtmospherePolicy.ServerEnabled)
+        {
+            // The fourth component off: the shader draws the body as it was tuned, without the air.
+            program.Uniform("atmosphere", 1f, 0f, 0f, 0f);
+            return;
+        }
+
         var (across, up) = SkyAtmosphere.SeeingOffsetDeg(seconds, SeeingSeed, placed.AltitudeDeg);
         const double radians = Math.PI / 180.0;
         program.Uniform("atmosphere", SkyAtmosphere.WeatherOpacity(air), (float)(across * radians),
