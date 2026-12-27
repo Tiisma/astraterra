@@ -90,29 +90,33 @@ internal sealed class NearBodySpherePass(ICoreClientAPI api, NearBodyCatalog cat
             program.Uniform("sunDir", sun.X, sun.Y, sun.Z);
             program.BindTexture2D("ringTex", bands?.TextureId ?? textures[visible[0].Body.Id].TextureId, 1);
             program.Uniform("ring", 0f, 0f, 0f, 0f);
-            if (bands is not null)
+            NearBodyShadows parent = default;
+            foreach (var owner in system)
             {
-                foreach (var owner in system)
+                if (owner.Body.Kind != NearBodyKind.ParentPlanet) continue;
+                parent = owner;
+                SetWeather(program, owner.Body.Face.Weather, days);
+                if (bands is not null && owner.Ring is { } ring)
                 {
-                    if (owner.Ring is not { } ring) continue;
                     program.Uniform("ring", (float)ring.Inner, (float)ring.Outer, (float)ring.Division, (float)ring.Opacity);
                     program.Uniform("ringBody", owner.Center.X, owner.Center.Y, owner.Center.Z, owner.Radius);
                     program.Uniform("ringPole", owner.Normal.X, owner.Normal.Y, owner.Normal.Z);
                 }
             }
 
+            if (parent.Body is null) throw new InvalidOperationException("Missing planet for the spherical sky.");
             PlacedNearBody? ringed = null;
             foreach (var placed in visible)
             {
                 if (placed.Body.Face.Ring is not null) ringed = placed;
-                DrawBody(program, placed, sun, days, daylight, system, false);
+                DrawBody(program, placed, sun, days, daylight, system, parent, false);
             }
             if (ringed is not null && annulus is not null)
-                DrawBody(program, ringed, sun, days, daylight, system, true);
+                DrawBody(program, ringed, sun, days, daylight, system, parent, true);
             if (!reported)
             {
-                api.Logger.Event("AstraTerra spherical sky active: bodies={0}, maps={1}, ring={2}, shared globe quad.",
-                    system.Count, catalog.Bodies.Count(b => b.Face.SurfaceMap is not null), bands is not null);
+                api.Logger.Event("AstraTerra spherical sky active: bodies={0}, maps={1}, ring={2}, weather={3}, planetshine=True, shared globe quad.",
+                    system.Count, catalog.Bodies.Count(b => b.Face.SurfaceMap is not null), bands is not null, parent.Body.Face.Weather is not null);
                 reported = true;
             }
         }
@@ -122,12 +126,30 @@ internal sealed class NearBodySpherePass(ICoreClientAPI api, NearBodyCatalog cat
         }
     }
 
+    private static void SetWeather(IShaderProgram program, NearBodyWeather? weather, double days)
+    {
+        if (weather is null)
+        {
+            program.Uniform("air", 1f, 1f, 1f, 0f);
+            program.Uniform("jets", 0f, 0f, 0f, 0f);
+            return;
+        }
+
+        var (jets, vortex) = weather.At(days);
+        program.Uniform("air", weather.Red, weather.Green, weather.Blue, weather.Rim);
+        program.Uniform("jets", jets.X, jets.Y, jets.Z, jets.W);
+        program.Uniform("vortex", vortex.X, vortex.Y, vortex.Z, vortex.W);
+        program.Uniform("stormTint", weather.StormRed, weather.StormGreen, weather.StormBlue);
+    }
+
     private void DrawBody(IShaderProgram program, PlacedNearBody placed, Vector3 sun, double days,
-        float daylight, List<NearBodyShadows> system, bool onRing)
+        float daylight, List<NearBodyShadows> system, in NearBodyShadows parent, bool onRing)
     {
         var body = new NearBodyShadows(placed);
         var face = placed.Body.Face;
         var map = face.SurfaceMap;
+        var bounce = MoonPlanetshine.At(parent, body, sun);
+        program.Uniform("bounce", bounce.X, bounce.Y, bounce.Z, bounce.W);
         program.Uniform("body", body.Center.X, body.Center.Y, body.Center.Z, body.Radius);
         program.Uniform("rightAxis", body.Right.X, body.Right.Y, body.Right.Z);
         program.Uniform("upAxis", body.Up.X, body.Up.Y, body.Up.Z);

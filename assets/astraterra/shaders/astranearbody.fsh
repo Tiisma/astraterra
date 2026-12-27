@@ -25,6 +25,11 @@ uniform vec4 ringBody;
 uniform vec3 ringPole;
 uniform int count;
 uniform vec4 casters[16];
+uniform vec4 air;       // cloud colour and scattering strength
+uniform vec4 jets;      // jet count, relative drift, rotating flow direction
+uniform vec4 vortex;    // centre and semi-axes in map coordinates
+uniform vec3 stormTint;
+uniform vec4 bounce;    // direction to the parent and reflected intensity
 
 const float pi = 3.14159265;
 const float solarSlope = 0.00462516;
@@ -104,6 +109,42 @@ vec4 drawRing(vec3 ray, float pixel) {
     return vec4(tex.rgb*(.055+material.x*scatter*lit),tex.a*material.y);
 }
 
+// Advect alternating belts as two periodic currents. Only their narrow
+// boundaries sample both currents. This avoids stretching the original art
+// into ever thinner ribbons as the calendar advances.
+vec3 clouds(vec2 uv, vec2 dx, vec2 dy) {
+    if (jets.x == 0.0) return textureGrad(surfaceTex,vec2(fract(uv.x),uv.y),dx,dy).rgb;
+    vec2 local = uv-vortex.xy;
+    local.x -= round(local.x);
+    local /= vortex.zw;
+    float r2 = dot(local,local);
+    float tint = 0.0;
+    float crest = 0.0;
+    if (r2 < 1.0) {
+        // Twist the existing cloud detail around an elliptical eye. Two
+        // spiral arms roll around it and the edge tapers back into the belt.
+        float core = 1.0-r2;
+        float twist = core*core*(2.5+.45*jets.z);
+        float c = cos(twist), s = sin(twist);
+        vec2 swirl = mat2(c,s,-s,c)*local;
+        float spiral = dot(vec2(swirl.x*swirl.x-swirl.y*swirl.y,2.0*swirl.x*swirl.y),jets.zw);
+        uv += (swirl-local)*vortex.zw;
+        tint = core*(.36+.7*spiral+.1*jets.w);
+        crest = core*(.12-.4*spiral);
+    }
+    float belt = abs(fract(.5*jets.x*(uv.y-.5))-.5);
+    float direction = belt >= .25 ? 1.0 : -1.0;
+    vec2 flow = vec2(fract(uv.x-direction*jets.y),uv.y);
+    vec3 colour = textureGrad(surfaceTex,flow,dx,dy).rgb;
+    float boundary = abs(belt-.25);
+    if (boundary<.05) {
+        flow.x = fract(uv.x+direction*jets.y);
+        vec3 other = textureGrad(surfaceTex,flow,dx,dy).rgb;
+        colour = mix(colour,other,1.0-smoothstep(-.05,.05,boundary));
+    }
+    return mix(colour,stormTint,tint)*(1.0+crest);
+}
+
 vec4 drawGlobe(vec3 ray, float pixel) {
     float distanceToBody = length(body.xyz);
     vec3 toward = -body.xyz/distanceToBody;
@@ -128,13 +169,16 @@ vec4 drawGlobe(vec3 ray, float pixel) {
         vec2 dx = dFdx(uv), dy = dFdy(uv);
         dx.x -= round(dx.x);
         dy.x -= round(dy.x);
-        albedo = textureGrad(surfaceTex,vec2(fract(u),uv.y),dx,dy).rgb;
+        albedo = clouds(uv,dx,dy);
     } else {
         vec2 uv = vec2(dot(offset,rightAxis),-dot(offset,upAxis));
         // The silhouette comes from geometry, not the rectangular bitmap's transparent edge.
         albedo = texture(surfaceTex,.5+.5*discFraction*uv/max(1.0,dist/.97)).rgb;
     }
-    if (coverage <= 0.0) discard;
+    // A thin shell fits inside the existing padded quad. No extra draw pass.
+    float shell = mapped != 0 && dist > .83
+        ? air.w*(1.0-smoothstep(1.0,1.014+aa,dist)) : 0.0;
+    if (coverage <= 0.0 && shell <= 0.0) discard;
     float lit = ringLight(point);
     for(int i=0; i<count; ++i) {
         // Opaque nighttime moons already cover the globe. A second cut at
@@ -152,7 +196,26 @@ vec4 drawGlobe(vec3 ray, float pixel) {
     float sky = .45*material.z;
     float opacity = clamp((1.45*light-sky)/(1.0-sky)+1.0-material.z,0.,1.);
     if(dot(ray,sunDir)>.999988) opacity=1.0;
-    return vec4(albedo*light,coverage*material.y*opacity);
+    vec3 colour = albedo*light;
+    float alpha = coverage*opacity;
+    if (shell > 0.0 && cosine > -.18 && lit > 0.0) {
+        // Grazing paths brighten the sunlit limb. The shadow mask also
+        // attenuates scattering, including eclipses by the rings and moons.
+        float path = smoothstep(.83,1.0,dist);
+        float sunward = smoothstep(-.18,.32,cosine);
+        float scatter = shell*sunward*lit*path*path;
+        vec3 haze = mix(air.rgb,vec3(.92,.96,1.0),.68);
+        colour = mix(colour,haze,.76*scatter);
+        float outside = (1.0-coverage)*scatter*(1.0-material.z*.7);
+        colour = mix(colour,haze,outside/max(.0001,alpha+outside));
+        alpha += outside;
+    } else if (mapped == 0 && bounce.w > 0.0) {
+        // Planetshine follows the moon's parent-facing hemisphere. It is
+        // strongest where direct sunlight does not already wash it out.
+        float reflected = max(0.0,dot(normal,bounce.xyz))*bounce.w*(1.0-diffuse*lit);
+        colour += albedo*mix(vec3(1),air.rgb,.68)*reflected;
+    }
+    return vec4(colour,alpha*material.y);
 }
 
 void main() {

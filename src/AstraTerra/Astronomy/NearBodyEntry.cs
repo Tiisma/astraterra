@@ -33,6 +33,14 @@ public sealed record NearBodyFace(int Size, int[] RgbaPixels, double DiscFractio
     public string? Atmosphere { get; init; }
     public NearBodySurfaceMap? SurfaceMap { get; init; }
 
+    public NearBodyWeather? Weather { get; init; }
+
+    public NearBodyFace WithWeather(float red, float green, float blue, float rim, int bands,
+        double windTurnsPerDay, double stormLongitudeTurns, double stormLatitudeDeg, double stormWidthDeg,
+        double stormHeightDeg, float stormRed, float stormGreen, float stormBlue)
+        => this with { Weather = new(red, green, blue, rim, bands, windTurnsPerDay, stormLongitudeTurns,
+            stormLatitudeDeg, stormWidthDeg, stormHeightDeg, stormRed, stormGreen, stormBlue) };
+
     // Optional: older clients can continue using the same static disc and portrait.
     public NearBodyFace WithSurfaceMap(int width, int height, int[] rgba, double turnsPerDay, double initialTurns)
     {
