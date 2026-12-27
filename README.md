@@ -57,6 +57,8 @@ Planets become discs under magnification. Mars changes apparent size, Saturn has
 
 Hold right click for a split view: straight ahead on the left, up the index mirror on the right. Put the sun, moon, a star, a planet, a comet, or a near body supplied by another mod just right of the middle, then hold left click and pull down until it sits on the horizon line. Scroll for fine adjustment. The readout gives altitude above the horizon. Ctrl + middle click swings in a shade glass. Middle click cycles the equatorial and horizontal grids.
 
+There are four, each reading finer than the last. The Wooden Sextant is sticks, glass and a pinhole, and reads to a whole degree. The Simple Sextant has copper fittings and reads to a quarter of a degree. The brass Sextant adds a telescope and shade glasses, and reads to one arcminute. The Solar Sextant is the same instrument with a sun filter, and is the only one that can measure the sun.
+
 Sneak while the body is on the line to write the observation into a book in the left hand. Ink and quill are required. The entry records the angle, bearing, brightness, position, and time, but not the identity of the target. `.stars sightings` groups repeated observations. `.stars classify <set> star|wanderer|comet [name]` records your conclusion.
 
 ### Calibrated Astrolabe

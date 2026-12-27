@@ -141,12 +141,18 @@
 - Repeat the release by switching hotbar slot, by opening the inventory, and by pausing with Escape while the arm is open. Resize the window while sighting; expected result: the frame and both halves resize cleanly.
 - Hide the interface with F4 while sighting; expected result: a single steady magnified view.
 - Hold Ctrl and middle click; expected result: the right half turns red, green, dark, then clear.
-- In daylight, hold right click with the Sextant and bring the sun down to the line; expected result: the readout names `Sun` and shows its angle above the horizon, with no star reading offered.
+- Confirm the key hints stand to the left of the eyepiece and that neither the hotbar, the status bars nor the chat covers them. Repeat at GUI scales 1 and 1.5.
+- Hold the Simple Sextant; expected result: a wide view, no shade line in the hints, a chat message saying it has no shades on Ctrl and middle click, and angles in steps of 15′.
+- Hold the Solar Sextant on the sun and cycle to the sun filter; expected result: the glare vanishes from the right half and an amber disc with a clear edge remains. Cycle on; expected result: the view, the interface and the text look normal, with no blending left over.
+- Repeat with the Wooden Sextant; expected result: no magnification and angles in whole degrees.
+- Craft the Wooden, Simple and Solar Sextants in survival.
+- In daylight, bring the sun down to the line with the Solar Sextant and its sun filter in; expected result: the readout names `Sun` and shows its angle above the horizon. Take the filter out; expected result: the readout says the sun is too bright and how to swing the filter in, and sneaking writes nothing. Repeat with the brass Sextant and each shade; expected result: the readout says a sun filter is needed.
+- At night, swing the sun filter in and aim at the moon and a bright star; expected result: neither is offered.
 - With a daytime lit moon above the horizon, sight it and confirm the readout names `Moon` and reports a plausible angle.
 - At new moon while the moon is above the horizon, aim at its position and confirm the Sextant does not offer a `Moon` reading; repeat at full moon and confirm that it does.
-- Sight the sun near sunrise or sunset and confirm the reported angle approaches zero as it meets the horizon.
+- Sight the sun with the Solar Sextant near sunrise or sunset and confirm the reported angle approaches zero as it meets the horizon.
 - Point away from every body and confirm the readout lists what is available to aim at rather than reporting stars are not visible.
-- With the star catalog asset missing or failing to load, confirm the Sextant still sights the sun and any lit moon, and offers only whichever of those two are available.
+- With the star catalog asset missing or failing to load, confirm the Solar Sextant still sights the sun, and any sextant a lit moon, and offers only whichever of those two are available.
 - Hold the Astrolabe steady for a minute of world time and confirm the clock line advances without the frame rate dropping; the sky clock is cached per world minute rather than recomputed each frame.
 - Hold a freshly crafted Calibrated Astrolabe and hold right click; expected result: it reads **no plate** and refuses to place anything, whatever book is in the left hand.
 - Sneak and hold right click under open sky at night; expected result: a bar fills over about three seconds and the readout then shows a plate at your latitude.

@@ -210,37 +210,42 @@ The Astrolabe gets you the same latitude in a few seconds of sighting. The disc 
 
 ## Sextant
 
-The Sextant measures the altitude of the sun, the moon, a star, a planet, or a comet above the horizon.
+The Sextant measures the altitude of the sun, the moon, a star, a planet, or a comet above the horizon. There are four to build.
+
+| | Reads to | One notch | Magnifies | Shade glasses | Sun |
+| --- | --- | --- | --- | --- | --- |
+| **Wooden Sextant** (sticks, glass, charcoal) | 1° | 1° | no | none | no |
+| **Simple Sextant** (wood and copper) | 15′ | 15′ | barely | none | no |
+| **Sextant** (brass) | 1′ | 5′ | about 3 times | red, green, smoked | no |
+| **Solar Sextant** (a Sextant with a filter added) | 1′ | 5′ | about 3 times | red, green, smoked, sun filter | yes |
 
 ### How to use it
 
-Hold right click to look through the telescope. The horizon glass in front of it is silvered down one side, so you see two views at once: straight ahead on the left, and whatever the index mirror points at on the right.
+Hold right click to look through it. The horizon glass at the front is silvered down one side, so you see two views at once: straight ahead on the left, and whatever the index mirror points at on the right.
 
 1. With the arm at zero, both halves show the same thing. Put the body just right of the middle, clear of the seam.
 2. Hold left click to free the arm, and pull your view down to the horizon. The right half stays on the body while the left half sinks.
-3. Let go of left click and scroll to turn the drum, five arcminutes a notch, until the body sits on the amber horizon line.
+3. Let go of left click and scroll to turn the drum until the body sits on the amber horizon line.
 
 When the two touch, the readout names what you sighted and gives its angle above the horizon. Until then it gives the arm's angle and says which way to move it. Hills hide the true horizon nearly everywhere, so the instrument draws its own.
 
-Ctrl and middle click together swing the red, green, or smoked shade glass across the mirror. Use the smoked one for the sun. The two views are drawn on alternate frames, so each refreshes at half your frame rate.
+Ctrl and middle click together swing the next shade glass across the mirror. The smoked one dims everything alike. The sun is too bright to read through any of these. The Solar Sextant's sun filter cuts the glare away and leaves the bright disc, and nothing but the sun can be read through it. The two views are drawn on alternate frames, so each refreshes at half your frame rate.
 
 While holding right click, middle click alone cycles through angle only, the rose equatorial grid, the cyan azimuthal grid, and both grids. Releasing right click restores the grid mode selected with `.stars sky-grid`. The Sextant remembers its own choice for the rest of the session.
 
 **Sneak while the body is on the line to write the reading down.** Hold a writable book in either hand and keep ink and quill in your inventory. The book gains a dated entry: the angle, the bearing, how bright it looked, the day and hour, and the latitude you stood at.
 
-The entry does not say what you sighted. It records that *something* stood at that angle at that hour. Angles are written to one arcminute.
+The entry does not say what you sighted. It records that *something* stood at that angle at that hour. Angles are written as finely as the instrument reads: a whole degree, a quarter of one, or an arcminute. Bearings are cut to the same scale.
 
 Once there are two entries, `.stars sightings` lays them out, gathers them into the sets it takes to be the same body, and says how far apart the nights put them. Say what a set was with `.stars classify 2 wanderer Ember` (set number, then star, wanderer, or comet, then an optional name). Nothing grades the answer. Call a set a wanderer and, if exactly one wandering body was in all those places on all those nights, your name for it becomes the name every instrument uses.
 
 ### Limits
 
-The sun and a visibly lit moon can be shot whenever they are above the horizon, so the Sextant works in daylight. A daytime crescent is a perfectly good sight. An invisible new moon is not offered as a target. Stars and planets need a dark enough sky.
+The sun needs the Solar Sextant and its filter. A visibly lit moon can be shot with any sextant whenever it is above the horizon, even in daylight. A daytime crescent is a perfectly good sight. An invisible new moon is not offered as a target. Stars and planets need a dark enough sky.
 
 A planet reads as **Wandering star** unless a book you are holding names it. Swap books and the sky is renamed at once.
 
 If nothing readable is near the centre, the readout tells you what is available to aim at. If the sky is blocked overhead it reports that instead.
-
-Sighting the sun currently costs you nothing. A real navigator would use a shade glass.
 
 ## Calibrated Astrolabe
 
