@@ -1,6 +1,6 @@
 [
   {
-    "file": "game:blocktypes/wood/pan",
+    "file": "game:blocktypes/wood/woodtyped/pan",
     "op": "add",
     "path": "/attributes/panningDrops/@(bonysoil|bonysoil-.*)/-",
     "value": {

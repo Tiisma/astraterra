@@ -351,7 +351,7 @@ public sealed class SkyLyingController
             EaseInSpeed = SkyLyingPolicy.ReclineEaseInSpeed,
             EaseOutSpeed = SkyLyingPolicy.AnimationEaseOutSpeed,
             ClientSide = true,
-            SupressDefaultAnimation = true,
+            SuppressDefaultAnimation = true,
             HoldEyePosAfterEasein = 99f
         };
 
@@ -374,7 +374,7 @@ public sealed class SkyLyingController
             EaseInSpeed = SkyLyingPolicy.AnimationEaseInSpeed,
             EaseOutSpeed = SkyLyingPolicy.AnimationEaseOutSpeed,
             ClientSide = true,
-            SupressDefaultAnimation = true,
+            SuppressDefaultAnimation = true,
             HoldEyePosAfterEasein = 99f
         };
 

@@ -7,6 +7,21 @@ public sealed class CreativeLibraryAssetTests
 {
     [Theory]
     [InlineData("brass-telescope.json")]
+    [InlineData("sextant.json")]
+    [InlineData("sky-disc.json")]
+    public void Instrument_Shapes_Have_No_Empty_Texture_Paths(string fileName)
+    {
+        using var document = JsonDocument.Parse(File.ReadAllText(
+            Path.Combine(RepositoryRoot, "assets/astraterra/shapes/item", fileName)));
+        foreach (var texture in document.RootElement.GetProperty("textures").EnumerateObject())
+        {
+            Assert.False(string.IsNullOrWhiteSpace(texture.Value.GetString()),
+                $"{fileName} has an empty texture path for {texture.Name}.");
+        }
+    }
+
+    [Theory]
+    [InlineData("brass-telescope.json")]
     [InlineData("precision-telescope.json")]
     [InlineData("sextant.json")]
     [InlineData("calibrated-astrolabe.json")]

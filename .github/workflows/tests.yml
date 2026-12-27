@@ -8,8 +8,8 @@ on:
   workflow_dispatch:
 
 env:
-  VINTAGE_STORY_VERSION: 1.22.2
-  VINTAGE_STORY_ARCHIVE_URL: https://cdn.vintagestory.at/gamefiles/stable/vs_client_linux-x64_1.22.2.tar.gz
+  VINTAGE_STORY_VERSION: 1.23.0-pre.5
+  VINTAGE_STORY_ARCHIVE_URL: https://cdn.vintagestory.at/gamefiles/pre/vs_client_linux-x64_1.23.0-pre.5.tar.gz
 
 permissions:
   contents: read

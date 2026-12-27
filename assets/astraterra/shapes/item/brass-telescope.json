@@ -14,16 +14,11 @@
     "metal": [
       16,
       8
-    ],
-    "pineblock": [
-      16,
-      16
     ]
   },
   "textures": {
     "glass": "game:item/resource/ungraded/clearquartz",
-    "metal": "game:block/metal/ingot/brass",
-    "pineblock": ""
+    "metal": "game:block/metal/ingot/brass"
   },
   "elements": [
     {
