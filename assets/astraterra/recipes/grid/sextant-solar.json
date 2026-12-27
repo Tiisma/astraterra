@@ -1,0 +1,12 @@
+{
+  "ingredientPattern": "GQ,NS",
+  "ingredients": {
+    "G": { "type": "block", "code": "game:glass-plain" },
+    "Q": { "type": "item", "code": "game:smokyquartz" },
+    "N": { "type": "item", "code": "game:metalnailsandstrips-brass" },
+    "S": { "type": "item", "code": "astraterra:sextant" }
+  },
+  "width": 2,
+  "height": 2,
+  "output": { "type": "item", "code": "astraterra:sextant-solar", "quantity": 1 }
+}

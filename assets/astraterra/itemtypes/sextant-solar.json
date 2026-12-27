@@ -1,0 +1,51 @@
+{
+  "code": "sextant-solar",
+  "class": "AstraTerra.Items.ItemSextant",
+  "attributes": {
+    "displaycaseable": true,
+    "shelvable": true,
+    "sextant": { "shades": ["red", "green", "smoke", "sun"] }
+  },
+  "shape": { "base": "item/sextant-solar" },
+  "textures": {
+    "frame": { "base": "game:block/metal/ingot/blackbronze" },
+    "metal": { "base": "game:block/metal/ingot/brass" },
+    "silver": { "base": "game:block/metal/ingot/silver" },
+    "dark": { "base": "game:block/metal/ingot/blackbronze" },
+    "wood": { "base": "game:block/wood/debarked/ebony" },
+    "glass": { "base": "game:item/resource/ungraded/clearquartz" },
+    "red": { "base": "game:item/resource/ungraded/cinnabar" },
+    "green": { "base": "game:item/resource/ungraded/olivine" },
+    "smoke": { "base": "game:item/resource/ungraded/smokyquartz" },
+    "sun": { "base": "game:block/metal/ingot/blackbronze" }
+  },
+  "maxstacksize": 1,
+  "creativeinventory": {
+    "general": ["*"],
+    "items": ["*"],
+    "tools": ["*"],
+    "astraterra": ["*"]
+  },
+  "materialDensity": 900,
+  "heldPriorityInteract": true,
+  "heldTpHitAnimation": "breaktool",
+  "guiTransform": {
+    "rotate": false,
+    "translation": { "x": 0, "y": 0, "z": 0 },
+    "rotation": { "x": -15, "y": -25, "z": 180 },
+    "origin": { "x": 0.525, "y": 0.49, "z": 0.54 },
+    "scale": 2.1
+  },
+  "tpHandTransform": {
+    "translation": { "x": -0.926, "y": -0.782, "z": -0.679 },
+    "rotation": { "x": -1, "y": 177.8, "z": 47.1 },
+    "origin": { "x": 0.5, "y": 0.5, "z": 0.5 },
+    "scale": 0.62
+  },
+  "groundTransform": {
+    "translation": { "x": 0, "y": 0, "z": 0 },
+    "rotation": { "x": -90, "y": 0, "z": 0 },
+    "origin": { "x": 0.5, "y": 0.5, "z": 0.5 },
+    "scale": 3
+  }
+}

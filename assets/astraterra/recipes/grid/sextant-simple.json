@@ -1,0 +1,12 @@
+{
+  "ingredientPattern": "SGS,NBN",
+  "ingredients": {
+    "S": { "type": "item", "code": "game:stick" },
+    "G": { "type": "block", "code": "game:glass-plain" },
+    "N": { "type": "item", "code": "game:metalnailsandstrips-copper" },
+    "B": { "type": "item", "code": "game:metalbit-tin" }
+  },
+  "width": 3,
+  "height": 2,
+  "output": { "type": "item", "code": "astraterra:sextant-simple", "quantity": 1 }
+}

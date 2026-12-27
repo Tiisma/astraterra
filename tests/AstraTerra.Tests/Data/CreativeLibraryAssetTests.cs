@@ -8,6 +8,9 @@ public sealed class CreativeLibraryAssetTests
     [Theory]
     [InlineData("brass-telescope.json")]
     [InlineData("sextant.json")]
+    [InlineData("sextant-simple.json")]
+    [InlineData("sextant-solar.json")]
+    [InlineData("sextant-wooden.json")]
     [InlineData("sky-disc.json")]
     public void Instrument_Shapes_Have_No_Empty_Texture_Paths(string fileName)
     {
@@ -24,6 +27,9 @@ public sealed class CreativeLibraryAssetTests
     [InlineData("brass-telescope.json")]
     [InlineData("precision-telescope.json")]
     [InlineData("sextant.json")]
+    [InlineData("sextant-simple.json")]
+    [InlineData("sextant-solar.json")]
+    [InlineData("sextant-wooden.json")]
     [InlineData("calibrated-astrolabe.json")]
     [InlineData("sky-disc.json")]
     public void Instrument_Items_Appear_In_The_AstraTerra_Creative_Tab(string fileName)

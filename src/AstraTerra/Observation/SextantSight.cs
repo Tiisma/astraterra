@@ -16,15 +16,6 @@ public readonly record struct SextantSight(double ArmDeg)
     /// <summary>Just short of the zenith, where Vintage Story's camera also stops.</summary>
     public const double HighestMirrorDeg = 89.0;
 
-    /// <summary>What one notch of the micrometer drum moves the arm.</summary>
-    public const double DrumStepDeg = 5.0 / 60.0;
-
-    /// <summary>How close a body has to be brought to the horizon before the two are touching.</summary>
-    public const double ContactDeg = 0.25;
-
-    /// <summary>The sextant's own small telescope, as a share of the naked-eye field.</summary>
-    public const float Field = 0.35f;
-
     /// <summary>
     /// Moves the view with the arm unclamped: the mirror stays on whatever it was showing, and the
     /// arm opens by however far the direct view came down.
@@ -32,7 +23,7 @@ public readonly record struct SextantSight(double ArmDeg)
     public SextantSight BringDown(double fromAltitudeDeg, double toAltitudeDeg)
         => Set(ArmDeg + fromAltitudeDeg - toAltitudeDeg);
 
-    public SextantSight TurnDrum(int notches) => Set(ArmDeg + (notches * DrumStepDeg));
+    public SextantSight TurnDrum(int notches, double stepDeg) => Set(ArmDeg + (notches * stepDeg));
 
     /// <summary>Where the mirrored half looks when the clear half looks at this altitude.</summary>
     public double MirrorAltitudeDeg(double directAltitudeDeg)
@@ -41,7 +32,8 @@ public readonly record struct SextantSight(double ArmDeg)
     /// <summary>Degrees the reflected body stands above the horizon line. Negative is below it.</summary>
     public double GapDeg(double bodyAltitudeDeg) => bodyAltitudeDeg - ArmDeg;
 
-    public bool IsInContact(double bodyAltitudeDeg) => Math.Abs(GapDeg(bodyAltitudeDeg)) <= ContactDeg;
+    public bool IsInContact(double bodyAltitudeDeg, double contactDeg)
+        => Math.Abs(GapDeg(bodyAltitudeDeg)) <= contactDeg;
 
     private SextantSight Set(double armDeg)
         => double.IsFinite(armDeg) ? new SextantSight(Math.Clamp(armDeg, 0.0, ScaleEndDeg)) : this;
