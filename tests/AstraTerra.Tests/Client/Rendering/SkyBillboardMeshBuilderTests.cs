@@ -122,4 +122,20 @@ public sealed class SkyBillboardMeshBuilderTests
 
         return billboards;
     }
+
+    [Fact]
+    public void A_Mesh_With_Room_Is_Refilled_And_One_Without_Is_Replaced()
+    {
+        var first = SkyBillboardMeshBuilder.Build(Billboards(8, 1f), Radius, 8);
+
+        var refilled = SkyBillboardMeshBuilder.Build(Billboards(4, 1f), Radius, 4, first);
+        var fresh = SkyBillboardMeshBuilder.Build(Billboards(4, 1f), Radius, 4);
+        var replaced = SkyBillboardMeshBuilder.Build(Billboards(16, 1f), Radius, 16, first);
+
+        Assert.Same(first, refilled);
+        Assert.NotSame(first, replaced);
+        Assert.Equal(fresh.VerticesCount, refilled.VerticesCount);
+        Assert.Equal(fresh.IndicesCount, refilled.IndicesCount);
+        Assert.Equal(fresh.xyz.Take(fresh.VerticesCount * 3), refilled.xyz.Take(refilled.VerticesCount * 3));
+    }
 }

@@ -779,4 +779,16 @@ public sealed class NearBodyRenderModelTests
             DeclinationDeg: 0.0,
             Brightness: 1.0,
             new NearBodyFace(2, new int[4], DiscFraction: 1.0));
+
+    [Fact]
+    public void A_Near_Body_Mesh_With_Room_Is_Refilled_And_One_Without_Is_Replaced()
+    {
+        var first = NearBodyMeshBuilder.Build([], 40f, 2);
+
+        var refilled = NearBodyMeshBuilder.Build([], 40f, 1, reuse: first);
+        var replaced = NearBodyMeshBuilder.Build([], 40f, 8, reuse: first);
+
+        Assert.Same(first, refilled);
+        Assert.NotSame(first, replaced);
+    }
 }

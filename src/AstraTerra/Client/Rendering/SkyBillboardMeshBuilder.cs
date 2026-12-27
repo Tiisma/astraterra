@@ -39,22 +39,40 @@ public static class SkyBillboardMeshBuilder
     /// the new index count to the draw call. Unused slots collapse to a transparent point, so they
     /// cost no fill.
     /// </remarks>
-    public static MeshData Build(IReadOnlyList<SkyBillboard> billboards, float radius, int capacity)
+    /// <param name="reuse">
+    /// A mesh from an earlier call, refilled in place when it has room. Only for a caller that is
+    /// done with what that call returned. Too small a mesh is left alone and a new one returned.
+    /// </param>
+    public static MeshData Build(
+        IReadOnlyList<SkyBillboard> billboards,
+        float radius,
+        int capacity,
+        MeshData? reuse = null)
     {
         ArgumentNullException.ThrowIfNull(billboards);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(radius);
         ArgumentOutOfRangeException.ThrowIfNegative(capacity);
 
-        var meshData = new MeshData(
-            Math.Max(1, capacity * VerticesPerBillboard),
-            Math.Max(1, capacity * IndicesPerBillboard),
-            withNormals: false,
-            withUv: true,
-            withRgba: true,
-            withFlags: true)
+        var vertices = Math.Max(1, capacity * VerticesPerBillboard);
+        var indices = Math.Max(1, capacity * IndicesPerBillboard);
+        MeshData meshData;
+        if (reuse is not null && reuse.VerticesMax >= vertices && reuse.IndicesMax >= indices)
         {
-            mode = EnumDrawMode.Triangles
-        };
+            meshData = reuse.Clear();
+        }
+        else
+        {
+            meshData = new MeshData(
+                vertices,
+                indices,
+                withNormals: false,
+                withUv: true,
+                withRgba: true,
+                withFlags: true)
+            {
+                mode = EnumDrawMode.Triangles
+            };
+        }
 
         var drawn = Math.Min(billboards.Count, capacity);
         for (var index = 0; index < drawn; index++)

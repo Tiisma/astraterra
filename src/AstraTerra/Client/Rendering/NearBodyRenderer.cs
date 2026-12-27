@@ -351,6 +351,7 @@ public sealed class NearBodyRenderer : IRenderer
         private readonly NearBodyFace face;
         private LoadedTexture texture;
         private MeshRef? mesh;
+        private MeshData? meshData;
         private MeshRef? ringMesh;
         private LoadedTexture? ringTexture;
         private NearBodyShadows[] lastCasters = [];
@@ -389,7 +390,8 @@ public sealed class NearBodyRenderer : IRenderer
             // work nobody sees. Rebuild when the geometry has actually moved.
             if (mesh is null || HasMoved(placed, daylight, occluders) || ShadowsMoved(shadows))
             {
-                var meshData = NearBodyMeshBuilder.Build([placed], radius, capacity: 1, daylight, occluders, shadows);
+                // The upload copies the vertices out, so the next rebuild can refill the same arrays.
+                meshData = NearBodyMeshBuilder.Build([placed], radius, capacity: 1, daylight, occluders, shadows, meshData);
                 if (mesh is null)
                 {
                     mesh = api.Render.UploadMesh(meshData);
@@ -444,6 +446,7 @@ public sealed class NearBodyRenderer : IRenderer
         {
             mesh?.Dispose();
             mesh = null;
+            meshData = null;
             texture.Dispose();
             ringMesh?.Dispose();
             ringTexture?.Dispose();

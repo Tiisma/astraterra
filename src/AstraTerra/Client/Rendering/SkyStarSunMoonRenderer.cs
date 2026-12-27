@@ -182,6 +182,13 @@ public static class SkyStarSunMoonRenderer
     private static int faintStarMeshCapacity;
     private static int planetMeshCapacity;
     private static int cometMeshCapacity;
+
+    // CPU-side copies of the four batches, refilled in place on each rebuild. The upload copies the
+    // vertices out, so the next rebuild can reuse the same arrays.
+    private static MeshData? brightStarMeshData;
+    private static MeshData? faintStarMeshData;
+    private static MeshData? planetMeshData;
+    private static MeshData? cometMeshData;
     private static float cachedStarMeshAngularScale = float.NaN;
     private static bool cachedStarMeshScoped;
     private static int cachedStarMeshPlateSignature;
@@ -510,6 +517,10 @@ public static class SkyStarSunMoonRenderer
         faintStarMeshCapacity = 0;
         planetMeshCapacity = 0;
         cometMeshCapacity = 0;
+        brightStarMeshData = null;
+        faintStarMeshData = null;
+        planetMeshData = null;
+        cometMeshData = null;
         cachedStarMeshAngularScale = float.NaN;
         cachedStarMeshPlateSignature = 0;
         cachedStarMeshOcculterSignature = 0;
@@ -1342,9 +1353,9 @@ public static class SkyStarSunMoonRenderer
             PlanetBillboards.Add(Billboard(planet.Body, sizePixels, planetAngularScale, planet.TintR, planet.TintG, planet.TintB, alpha));
         }
 
-        UploadBillboardBatch(clientApi, BrightStarBillboards, ref brightStarMesh, ref brightStarMeshCapacity);
-        UploadBillboardBatch(clientApi, FaintStarBillboards, ref faintStarMesh, ref faintStarMeshCapacity);
-        UploadBillboardBatch(clientApi, PlanetBillboards, ref planetMesh, ref planetMeshCapacity);
+        UploadBillboardBatch(clientApi, BrightStarBillboards, ref brightStarMesh, ref brightStarMeshCapacity, ref brightStarMeshData);
+        UploadBillboardBatch(clientApi, FaintStarBillboards, ref faintStarMesh, ref faintStarMeshCapacity, ref faintStarMeshData);
+        UploadBillboardBatch(clientApi, PlanetBillboards, ref planetMesh, ref planetMeshCapacity, ref planetMeshData);
 
         starMeshesDirty = false;
         cachedStarMeshAngularScale = brightStarAngularScale;
@@ -1376,7 +1387,8 @@ public static class SkyStarSunMoonRenderer
         ICoreClientAPI clientApi,
         IReadOnlyList<SkyBillboard> billboards,
         ref MeshRef? mesh,
-        ref int capacity)
+        ref int capacity,
+        ref MeshData? meshData)
     {
         if (billboards.Count == 0)
         {
@@ -1384,7 +1396,7 @@ public static class SkyStarSunMoonRenderer
         }
 
         var required = SkyBillboardMeshBuilder.GetCapacityFor(billboards.Count);
-        var meshData = SkyBillboardMeshBuilder.Build(billboards, SkyDistance, Math.Max(required, capacity));
+        meshData = SkyBillboardMeshBuilder.Build(billboards, SkyDistance, Math.Max(required, capacity), meshData);
         if (mesh is null || required > capacity)
         {
             mesh?.Dispose();
@@ -1600,7 +1612,7 @@ public static class SkyStarSunMoonRenderer
             CometBillboards.Add(Billboard(comet.Body, sizePixels, angularScale, comet.TintR, comet.TintG, comet.TintB, alpha));
         }
 
-        UploadBillboardBatch(clientApi, CometBillboards, ref cometMesh, ref cometMeshCapacity);
+        UploadBillboardBatch(clientApi, CometBillboards, ref cometMesh, ref cometMeshCapacity, ref cometMeshData);
 
         var meshData = CometTailMeshBuilder.Build(comets, CometSkyDistance);
         if (cometTailMesh is null)
