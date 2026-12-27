@@ -64,9 +64,9 @@ vec4 throughAir(vec4 colour, vec3 ray) {
     float zenith = 1.0-day*(1.0-exp(-dayVeilDepth));
     float veil = (1.0-day*(1.0-exp(-dayVeilDepth*x)))/max(1e-4,zenith);
     // The veils lower the opacity so a body fades into the bright sky, but
-    // a body in front of the sun still hides it: no veil within about 3
-    // degrees of the sun, which covers the sun the game draws.
-    float nearSun = smoothstep(.998135,.999048,dot(ray,sunDir));
+    // a body in front of the sun still hides it: no veil within 3.2 degrees
+    // of the sun, which covers the opaque core of the sun the game draws.
+    float nearSun = smoothstep(.997564,.998441,dot(ray,sunDir));
     float alpha = mix(colour.a*clamp(veil,0.0,1.0)*atmosphere.x,colour.a,nearSun);
     return vec4(colour.rgb*tint,alpha);
 }

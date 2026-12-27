@@ -127,7 +127,7 @@ public sealed class SkyAtmosphereTests
         Assert.Contains("1.0-.12*day,1.0-.05*day", shader);
         Assert.Contains(".50572*pow(a+6.07995,-1.6364)", shader);
         // A body in front of the sun keeps hiding it: the veils stop short of it.
-        Assert.Contains("smoothstep(.998135,.999048,dot(ray,sunDir))", shader);
+        Assert.Contains("smoothstep(.997564,.998441,dot(ray,sunDir))", shader);
         var depth = -Math.Log(1.0 - SkyAtmosphere.DayVeilAtZenith);
         Assert.Contains(depth.ToString("0.00000000", System.Globalization.CultureInfo.InvariantCulture)[1..], shader);
         Assert.Equal(0.06, SkyAtmosphere.ExtinctionRed);
