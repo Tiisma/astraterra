@@ -1,3 +1,4 @@
+using AstraTerra.Observation;
 using ProtoBuf;
 using Vintagestory.API.Client;
 using Vintagestory.API.Common;
@@ -23,6 +24,13 @@ public sealed class LongitudeAwareSunConfigPacket
     /// </remarks>
     [ProtoMember(2)]
     public bool WorldTiltEnabled = true;
+
+    /// <summary>
+    /// Whether looking at the sun through an instrument dazzles. False from a server that does not
+    /// know the field, so an older server never dazzles anyone.
+    /// </summary>
+    [ProtoMember(5)]
+    public bool SunGlareEnabled;
 }
 
 public enum SunDelegateUpdateKind
@@ -284,6 +292,7 @@ public sealed class LongitudeAwareSunInstaller : IDisposable
     private IServerNetworkChannel? serverChannel;
     private bool serverEnabled;
     private bool serverWorldTiltEnabled = true;
+    private bool serverSunGlareEnabled;
     private bool disposed;
     private bool waitingWarningLogged;
     private long solarRevision;
@@ -320,7 +329,8 @@ public sealed class LongitudeAwareSunInstaller : IDisposable
     public static LongitudeAwareSunInstaller StartServer(
         ICoreServerAPI api,
         bool enabled,
-        bool worldTiltEnabled = true)
+        bool worldTiltEnabled = true,
+        bool sunGlareEnabled = false)
     {
         ArgumentNullException.ThrowIfNull(api);
 
@@ -328,7 +338,8 @@ public sealed class LongitudeAwareSunInstaller : IDisposable
         {
             serverApi = api,
             serverEnabled = enabled,
-            serverWorldTiltEnabled = worldTiltEnabled
+            serverWorldTiltEnabled = worldTiltEnabled,
+            serverSunGlareEnabled = sunGlareEnabled
         };
 
         installer.serverChannel = api.Network.RegisterChannel(ChannelName)
@@ -407,6 +418,8 @@ public sealed class LongitudeAwareSunInstaller : IDisposable
             "AstraTerra startup step: longitude-aware sun server policy received: enabled={0}; generatedWorldTilt={1}",
             packet.Enabled,
             packet.WorldTiltEnabled);
+        SunGlarePolicy.ServerEnabled = packet.SunGlareEnabled;
+        api.Logger.Event("AstraTerra startup step: sun glare policy received: enabled={0}", packet.SunGlareEnabled);
     }
 
     private void OnPlayerNowPlaying(IServerPlayer player)
@@ -415,7 +428,8 @@ public sealed class LongitudeAwareSunInstaller : IDisposable
             new LongitudeAwareSunConfigPacket
             {
                 Enabled = serverEnabled,
-                WorldTiltEnabled = serverWorldTiltEnabled
+                WorldTiltEnabled = serverWorldTiltEnabled,
+                SunGlareEnabled = serverSunGlareEnabled
             },
             player);
     }

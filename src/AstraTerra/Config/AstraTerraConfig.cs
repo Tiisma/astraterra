@@ -76,6 +76,13 @@ public sealed class AstraTerraConfig
     public bool GeneratedWorldTilt { get; set; } = true;
 
     /// <summary>
+    /// Server only: when true, looking at the sun through a hand-held telescope or a sextant
+    /// dazzles the player, unless the telescope has smoked glass fitted or the sextant a tinted
+    /// shade swung in. Off by default. Sent to every client; players have no setting of their own.
+    /// </summary>
+    public bool ServerSunGlare { get; set; }
+
+    /// <summary>
     /// Which hour the player sees on the character panel and instruments. The world's stored clock
     /// remains universal regardless.
     /// </summary>

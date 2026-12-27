@@ -198,6 +198,7 @@ public sealed class AstraTerraModSystem : ModSystem
         AstrolabeReadingState.Reset();
         AstrolabeCalibrationState.Reset();
         SextantReadingState.Reset();
+        SunGlarePolicy.Reset();
         SkyDiscReadingState.Reset();
         StarPlateState.Reset();
         SkyDiscMeshes.Reset();
@@ -317,6 +318,17 @@ public sealed class AstraTerraModSystem : ModSystem
         api.Event.RegisterRenderer(new MeasuredRenderer(sextantReadingRenderer, "AstraTerraSextantMatrixCapture"), EnumRenderStage.Opaque, "AstraTerraSextantMatrixCapture");
         api.Event.RegisterRenderer(new MeasuredRenderer(sextantReadingRenderer, "AstraTerraSextantReading"), EnumRenderStage.Ortho, "AstraTerraSextantReading");
         api.Event.MouseDown += sextantReadingRenderer.OnMouseDown;
+
+        // The sun needs no star catalog, so the dazzle and the smoked-glass shade are registered
+        // before the catalog gate, alongside the sextant.
+        var sunGlareRenderer = new SunGlareRenderer(
+            api,
+            (x, z) => clientNearBodyLightInstaller?.Controller is { IsActive: true } light
+                ? light.IlluminationAt(api.World.Calendar, x, z).SolarObscuration
+                : 0.0);
+        api.Event.RegisterRenderer(new MeasuredRenderer(sunGlareRenderer, "AstraTerraSunGlareMatrixCapture"), EnumRenderStage.Opaque, "AstraTerraSunGlareMatrixCapture");
+        api.Event.RegisterRenderer(new MeasuredRenderer(sunGlareRenderer, "AstraTerraSunGlare"), EnumRenderStage.Ortho, "AstraTerraSunGlare");
+        api.Event.RegisterRenderer(new MeasuredRenderer(new SunFilterShadeRenderer(api), "AstraTerraSunFilterShade"), EnumRenderStage.Ortho, "AstraTerraSunFilterShade");
 
         if (catalog is null)
         {
@@ -499,7 +511,8 @@ public sealed class AstraTerraModSystem : ModSystem
         serverLongitudeAwareSunInstaller = LongitudeAwareSunInstaller.StartServer(
             api,
             config.LongitudeAwareSun,
-            config.GeneratedWorldTilt);
+            config.GeneratedWorldTilt,
+            config.ServerSunGlare);
         serverLongitudeAwareSunInstaller.SetWorldTilt(worldObliquityDeg);
         serverNearBodyLightInstaller = NearBodyLightInstaller.StartServer(
             api,
@@ -541,6 +554,7 @@ public sealed class AstraTerraModSystem : ModSystem
         AstrolabeReadingState.Reset();
         AstrolabeCalibrationState.Reset();
         SextantReadingState.Reset();
+        SunGlarePolicy.Reset();
         SkyDiscReadingState.Reset();
         StarPlateState.Reset();
         SkyLyingState.Reset();
