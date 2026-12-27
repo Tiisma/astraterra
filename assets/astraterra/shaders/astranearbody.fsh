@@ -26,6 +26,7 @@ uniform vec3 upAxis;
 uniform vec3 pole;
 uniform vec3 sunDir;
 uniform vec4 material; // brightness, horizon fade, daylight, spin in turns
+uniform float eclipse;  // share of the sun covered for the observer, 0 to 1
 uniform float discFraction;
 uniform int mapped;
 uniform int ringPass;
@@ -246,6 +247,9 @@ vec4 drawGlobe(vec3 ray, float pixel) {
     float light = material.x*(.055+.945*lit*diffuse);
     float sky = .45*material.z;
     float opacity = clamp((1.45*light-sky)/(1.0-sky)+1.0-material.z,0.,1.);
+    // Through an eclipse a dim limb comes in with the covered share of the
+    // sun, as the light goes, instead of only once the sky is mostly dark.
+    opacity = max(opacity,clamp(eclipse,0.0,1.0));
     // A daylit sky lets a dim limb fade out, but not in front of the sun:
     // where the drawn sun lies behind it, the body hides it (see main), so
     // the sun is bitten by the limb instead of shining through.

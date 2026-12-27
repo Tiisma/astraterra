@@ -1,5 +1,6 @@
 using System.Numerics;
 using AstraTerra.Astronomy;
+using AstraTerra.Astronomy.Patches;
 using Vintagestory.API.Client;
 
 namespace AstraTerra.Client.Rendering;
@@ -92,6 +93,7 @@ internal sealed class NearBodySpherePass(ICoreClientAPI api, NearBodyCatalog cat
             program.UniformMatrix("projectionMatrix", render.CurrentProjectionMatrix);
             program.Uniform("scopeScale", scopeScale.X, scopeScale.Y);
             program.Uniform("sunDir", sun.X, sun.Y, sun.Z);
+            program.Uniform("eclipse", (float)NearBodyLightPatchHost.ObserverSolarObscuration(api.World.Calendar));
             program.BindTexture2D("ringTex", bands?.TextureId ?? textures[visible[0].Body.Id].TextureId, 1);
             program.Uniform("ring", 0f, 0f, 0f, 0f);
             program.Uniform("sunShape", sunTexture > 0 ? 1 : 0);
