@@ -13,7 +13,6 @@ public sealed class TelescopeScopeRenderer : IRenderer
     private const string BrassScopeTexturePath = "textures/gui/telescope-scope.png";
     private const string PrecisionScopeTexturePath = "textures/gui/telescope-scope-precision.png";
     private const int TransparentRgba = 0x00000000;
-    private const float ScopeClearRadiusFactor = 0.90f;
     private const float TitleTopMargin = 18.0f;
 
     private readonly ICoreClientAPI api;
@@ -21,11 +20,7 @@ public sealed class TelescopeScopeRenderer : IRenderer
     private int precisionTextureId;
     private LoadedTexture maskTexture;
     private LoadedTexture? titleTexture;
-    private int maskFrameWidth;
-    private int maskFrameHeight;
-    private float maskScopeX;
-    private float maskScopeY;
-    private float maskScopeSize;
+    private TelescopeAperture uploadedMask;
     private ObservationMode? titleMode;
     private bool? titleUsesPrecisionScope;
 
@@ -42,6 +37,17 @@ public sealed class TelescopeScopeRenderer : IRenderer
     public double RenderOrder => 0.98;
 
     public int RenderRange => 9999;
+
+    // The sky runs before the overlay. Keep the full sky on first use, on a
+    // resize, and whenever the current scope or its mask is unavailable.
+    internal System.Numerics.Vector2 SkyScale()
+    {
+        if (!TelescopeScopeState.IsScoped || api.HideGuis || maskTexture.TextureId == 0) return default;
+        var precision = TelescopeScopeState.MaxZoomStep > TelescopeObservationState.MaxZoomStep;
+        if ((precision ? precisionTextureId : brassTextureId) == 0) return default;
+        var aperture = new TelescopeAperture(api.Render.FrameWidth, api.Render.FrameHeight);
+        return aperture.SkyScale(uploadedMask, api.Settings.Int.Get("godRays", 1) != 0);
+    }
 
     public void OnRenderFrame(float deltaTime, EnumRenderStage stage)
     {
@@ -60,11 +66,12 @@ public sealed class TelescopeScopeRenderer : IRenderer
 
         var frameWidth = api.Render.FrameWidth;
         var frameHeight = api.Render.FrameHeight;
-        var size = (float)Math.Min(frameWidth, frameHeight) * 0.86f;
+        var aperture = new TelescopeAperture(frameWidth, frameHeight);
+        var size = aperture.Size;
         var x = (frameWidth - size) / 2f;
         var y = (frameHeight - size) / 2f;
 
-        EnsureMaskTexture(frameWidth, frameHeight, x, y, size);
+        EnsureMaskTexture(aperture);
         if (maskTexture.TextureId != 0)
         {
             api.Render.Render2DTexture(maskTexture.TextureId, 0, 0, frameWidth, frameHeight, 998f, new Vec4f(1f, 1f, 1f, 1f));
@@ -81,27 +88,15 @@ public sealed class TelescopeScopeRenderer : IRenderer
         DeleteTexture(titleTexture);
     }
 
-    private void EnsureMaskTexture(int frameWidth, int frameHeight, float scopeX, float scopeY, float scopeSize)
+    private void EnsureMaskTexture(TelescopeAperture aperture)
     {
-        if (maskTexture.TextureId != 0 &&
-            maskFrameWidth == frameWidth &&
-            maskFrameHeight == frameHeight &&
-            Math.Abs(maskScopeX - scopeX) < 0.5f &&
-            Math.Abs(maskScopeY - scopeY) < 0.5f &&
-            Math.Abs(maskScopeSize - scopeSize) < 0.5f)
-        {
-            return;
-        }
+        if (maskTexture.TextureId != 0 && uploadedMask == aperture) return;
 
-        var pixels = BuildScopeMask(frameWidth, frameHeight, scopeX + (scopeSize / 2f), scopeY + (scopeSize / 2f), (scopeSize / 2f) * ScopeClearRadiusFactor);
-        maskTexture.Width = frameWidth;
-        maskTexture.Height = frameHeight;
+        var pixels = BuildScopeMask(aperture);
+        maskTexture.Width = aperture.Width;
+        maskTexture.Height = aperture.Height;
         api.Render.LoadOrUpdateTextureFromRgba(pixels, true, 0, ref maskTexture);
-        maskFrameWidth = frameWidth;
-        maskFrameHeight = frameHeight;
-        maskScopeX = scopeX;
-        maskScopeY = scopeY;
-        maskScopeSize = scopeSize;
+        uploadedMask = aperture;
     }
 
     private int GetScopeTextureId(bool usesPrecisionScope)
@@ -172,10 +167,14 @@ public sealed class TelescopeScopeRenderer : IRenderer
 
     private static string FormatMode(ObservationMode mode) => TelescopeObservationState.ModeLabel(mode);
 
-    private static int[] BuildScopeMask(int width, int height, float centerX, float centerY, float radius)
+    private static int[] BuildScopeMask(TelescopeAperture aperture)
     {
+        var (width, height) = aperture;
+        var centerX = width * .5f;
+        var centerY = height * .5f;
+        var radius = aperture.Radius;
         var pixels = new int[width * height];
-        var feather = Math.Max(2.0f, radius * 0.01f);
+        var feather = aperture.Feather;
         var outerRadius = radius + feather;
         var innerRadius = radius - feather;
         var outerRadiusSquared = outerRadius * outerRadius;

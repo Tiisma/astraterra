@@ -1,5 +1,6 @@
 #version 330 core
 in vec3 sight;
+in vec2 scopePosition;
 flat in vec3 east;
 flat in vec3 meridian;
 layout(location = 0) out vec4 outColor;
@@ -219,6 +220,10 @@ vec4 drawGlobe(vec3 ray, float pixel) {
 }
 
 void main() {
+    // Undo perspective interpolation in clip space so the mask tracks the
+    // GUI even when the scene framebuffer runs at a different resolution.
+    vec2 lens = scopePosition * gl_FragCoord.w;
+    if (dot(lens,lens) > 1.0) discard;
     vec3 ray = normalize(sight);
     float pixel = max(length(dFdx(ray)),length(dFdy(ray)));
     if (ringPass == 0) outColor = drawGlobe(ray,pixel);

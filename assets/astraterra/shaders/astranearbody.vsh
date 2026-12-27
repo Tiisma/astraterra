@@ -8,8 +8,10 @@ uniform vec3 rightAxis;
 uniform vec3 upAxis;
 uniform vec3 pole;
 uniform int ringPass;
+uniform vec2 scopeScale;
 
 out vec3 sight;
+out vec2 scopePosition;
 flat out vec3 east;
 flat out vec3 meridian;
 
@@ -25,4 +27,5 @@ void main() {
         : rightAxis * vertexPositionIn.x + upAxis * vertexPositionIn.y;
     sight = normalize(body.xyz + body.w * offset);
     gl_Position = projectionMatrix * viewMatrix * modelMatrix * vec4(39.5 * sight, 1.0);
+    scopePosition = gl_Position.xy * scopeScale;
 }

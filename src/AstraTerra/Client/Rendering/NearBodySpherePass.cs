@@ -75,7 +75,7 @@ internal sealed class NearBodySpherePass(ICoreClientAPI api, NearBodyCatalog cat
     }
 
     public void Draw(List<PlacedNearBody> visible, List<NearBodyShadows> system,
-        double days, float daylight, float[] model)
+        double days, float daylight, float[] model, Vector2 scopeScale)
     {
         var program = Program();
         if (quad is null) Prepare();
@@ -87,6 +87,7 @@ internal sealed class NearBodySpherePass(ICoreClientAPI api, NearBodyCatalog cat
             program.UniformMatrix("modelMatrix", model);
             program.UniformMatrix("viewMatrix", render.CameraMatrixOriginf);
             program.UniformMatrix("projectionMatrix", render.CurrentProjectionMatrix);
+            program.Uniform("scopeScale", scopeScale.X, scopeScale.Y);
             program.Uniform("sunDir", sun.X, sun.Y, sun.Z);
             program.BindTexture2D("ringTex", bands?.TextureId ?? textures[visible[0].Body.Id].TextureId, 1);
             program.Uniform("ring", 0f, 0f, 0f, 0f);

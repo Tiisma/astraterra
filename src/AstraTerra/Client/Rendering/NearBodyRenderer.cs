@@ -78,6 +78,8 @@ public sealed class NearBodyRenderer : IRenderer
         this.api = api;
     }
 
+    internal TelescopeScopeRenderer? Telescope { get; set; }
+
     public double RenderOrder => NearBodyRenderOrder;
 
     public int RenderRange => 9999;
@@ -218,7 +220,8 @@ public sealed class NearBodyRenderer : IRenderer
             {
                 try
                 {
-                    spheres.Draw(placed, casters, calendar.TotalDays, Math.Clamp(calendar.DayLightStrength, 0f, 1f), modelMatrix);
+                    spheres.Draw(placed, casters, calendar.TotalDays, Math.Clamp(calendar.DayLightStrength, 0f, 1f),
+                        modelMatrix, Telescope?.SkyScale() ?? default);
                     return;
                 }
                 catch (Exception error)
