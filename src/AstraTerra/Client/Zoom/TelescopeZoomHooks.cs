@@ -5,6 +5,7 @@ namespace AstraTerra.Client.Zoom;
 
 public static class TelescopeZoomHooks
 {
+    private static EnumCameraMode? previousMode;
     public static ICoreClientAPI? Api { get; private set; }
 
     public static void Initialize(ICoreClientAPI api)
@@ -14,6 +15,7 @@ public static class TelescopeZoomHooks
 
     public static void Reset()
     {
+        previousMode = null;
         Api = null;
     }
 
@@ -26,9 +28,12 @@ public static class TelescopeZoomHooks
     {
         if (TelescopeScopeState.IsScoped)
         {
+            previousMode ??= mode;
             return EnumCameraMode.FirstPerson;
         }
 
-        return mode;
+        var restored = previousMode ?? mode;
+        previousMode = null;
+        return restored;
     }
 }

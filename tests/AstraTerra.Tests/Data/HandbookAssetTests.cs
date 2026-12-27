@@ -46,13 +46,13 @@ public sealed class HandbookAssetTests
     }
 
     [Fact]
-    public void Handbook_Links_Point_At_Pages_Or_Items_That_Exist()
+    public void Handbook_Links_Point_At_Pages_Or_Collectibles_That_Exist()
     {
         var pageCodes = HandbookPageCodes.ToHashSet();
-        var itemPageCodes = Directory
-            .EnumerateFiles(Path.Combine(RepositoryRoot, "assets/astraterra/itemtypes"), "*.json")
-            .Select(ReadCode)
-            .Select(code => $"item-astraterra:{code}")
+        var collectiblePageCodes = new[] { "item", "block" }
+            .SelectMany(kind => Directory
+                .EnumerateFiles(Path.Combine(RepositoryRoot, $"assets/astraterra/{kind}types"), "*.json")
+                .Select(file => $"{kind}-astraterra:{ReadCode(file)}"))
             .ToHashSet();
 
         foreach (var (key, text) in LoadLang().Where(entry => entry.Key.StartsWith("game:astraterra-handbook-")))
@@ -61,7 +61,7 @@ public sealed class HandbookAssetTests
             {
                 var target = match.Groups[1].Value;
 
-                Assert.True(pageCodes.Contains(target) || itemPageCodes.Contains(target),
+                Assert.True(pageCodes.Contains(target) || collectiblePageCodes.Contains(target),
                     $"Handbook link '{target}' in '{key}' has no target.");
             }
         }

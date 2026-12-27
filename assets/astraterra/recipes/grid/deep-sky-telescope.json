@@ -1,0 +1,13 @@
+{
+  "ingredientPattern": "GTP, B ,W W",
+  "ingredients": {
+    "G": { "type": "block", "code": "game:glass-plain" },
+    "T": { "type": "item", "code": "astraterra:precisiontelescope" },
+    "P": { "type": "item", "code": "game:metalplate-brass" },
+    "B": { "type": "item", "code": "game:ingot-brass" },
+    "W": { "type": "item", "code": "game:stick" }
+  },
+  "width": 3,
+  "height": 3,
+  "output": { "type": "block", "code": "astraterra:deepskytelescope", "quantity": 1 }
+}

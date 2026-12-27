@@ -120,14 +120,20 @@ public sealed class TelescopeScopeRenderer : IRenderer
         return brassTextureId;
     }
 
+    private int titleMountedStep;
+
     private void RenderTitle(int frameWidth, ObservationMode mode, bool usesPrecisionScope)
     {
-        if (titleTexture is null || titleMode != mode || titleUsesPrecisionScope != usesPrecisionScope)
+        var step = TelescopeScopeState.IsMounted ? TelescopeScopeState.ZoomStep : 0;
+        if (titleTexture is null || titleMode != mode || titleUsesPrecisionScope != usesPrecisionScope || titleMountedStep != step)
         {
             DeleteTitleTexture();
             var scopeTitle = usesPrecisionScope ? PrecisionScopeTitle : BrassScopeTitle;
+            titleMountedStep = step;
+            var title = step == 0 ? $"{scopeTitle} - {FormatMode(mode)}"
+                : $"Deep Sky Telescope   {step}/{MountedSight.Steps}    ·    Left-drag to aim    ·    Scroll to zoom    ·    Right-click to leave";
             titleTexture = api.Gui.TextTexture.GenTextTexture(
-                $"{scopeTitle} - {FormatMode(mode)}",
+                title,
                 new CairoFont(18, GuiStyle.StandardFontName, ColorUtil.WhiteArgbDouble, ColorUtil.BlackArgbDouble),
                 null);
             titleMode = mode;
