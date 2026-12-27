@@ -99,7 +99,7 @@ public sealed class ConstellationOverlayRenderer : IRenderer
     public void OnMouseDown(MouseEvent args)
     {
         var surface = Surface;
-        if (surface == DrawingSurface.None)
+        if (surface == DrawingSurface.None || TelescopeScopeState.IsMounted)
         {
             return;
         }

@@ -14,6 +14,7 @@ Everything below is also written into the Vintage Story handbook. Press **H** an
 - Form a Sky Disc from clay on your first day, mark sunrises and sunsets, and after a year of marks read the length of the year, your latitude, and when the sun will next stand still.
 - Cut one constellation into that same disc.
 - Use a Brass Telescope to zoom, draw constellation lines into a book, inspect saved figures, and remove segments. A Precision Telescope has ten stronger zoom steps.
+- Place a Deep Sky Telescope on the ground and watch the sky drift through a fixed field of view.
 - Use a Sextant to read the altitude of the sun, the moon, a star, a planet, or a comet, and sneak to write that reading down.
 - Lie on your back with **Z** (remappable as **Lie down**) so the sky fills the view.
 - Use a Calibrated Astrolabe to forecast a recorded constellation, a wanderer you have named, or a comet, and to tell the hour from the sun.
@@ -137,6 +138,22 @@ The book takes your word for it. If your own entries pin the conclusion to one w
 ## Precision Telescope
 
 Same modes as the Brass Telescope, with ten stronger zoom steps.
+
+## Deep Sky Telescope
+
+Find it in the **AstraTerra** creative tab or craft it in a 3×3 grid.
+
+| Left | Center | Right |
+| --- | --- | --- |
+| Plain glass | Precision Telescope | Brass plate |
+| | Brass ingot | |
+| Stick | | Stick |
+
+Place the tripod on solid ground under open sky. Stand within three blocks and **right-click with an empty main hand**. A new mount starts 30° above the horizon in the direction you're facing.
+
+**Left-drag** to aim. Release to hold that bearing and altitude. **Scroll** through twenty zoom steps. Start wide to find a faint patch, center it, then zoom in. The narrowest field spans one-sixth of the Precision Telescope's narrowest field. Aiming slows as you zoom.
+
+**Right-click again or walk away** to leave. The tripod keeps its direction and zoom for the next observer. The sky keeps turning, so a target will drift out of view. Use either handheld telescope to draw or edit constellations.
 
 ## Sky Disc
 

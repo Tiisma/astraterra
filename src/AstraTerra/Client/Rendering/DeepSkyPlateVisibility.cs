@@ -1,5 +1,6 @@
 using AstraTerra.Astronomy;
 using AstraTerra.Client.Observation;
+using AstraTerra.Observation;
 
 namespace AstraTerra.Client.Rendering;
 
@@ -113,7 +114,14 @@ public static class DeepSkyPlateVisibility
     public static float CalculateOpacity(double brightness, float fovMultiplier, double naturalDarkness)
     {
         var visibility = CalculateVisibilityFactor(fovMultiplier, naturalDarkness);
-        return (float)Math.Clamp(brightness * BrightnessScale * visibility, 0.0, MaximumOpacity);
+        // The tripod's larger objective brings up low-contrast detail beyond handheld zoom.
+        // Keep the same night and horizon fades, including the hard daylight cutoff.
+        const float start = TelescopeObservationState.PrecisionMaxZoomFovMultiplier;
+        var gain = fovMultiplier is > 0f and < start
+            ? Math.Clamp((start - fovMultiplier) / (start - MountedSight.NarrowestField), 0f, 1f)
+            : 0f;
+        var scale = BrightnessScale + gain * (MaximumOpacity - BrightnessScale);
+        return (float)Math.Clamp(brightness * scale * visibility, 0.0, MaximumOpacity);
     }
 
     /// <summary>

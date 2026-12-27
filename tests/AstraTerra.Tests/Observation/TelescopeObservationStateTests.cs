@@ -17,6 +17,42 @@ public sealed class TelescopeObservationStateTests
     }
 
     [Fact]
+    public void Tripod_Has_Its_Own_Observation_Only_Zoom_And_Restores_Handheld_Settings()
+    {
+        TelescopeScopeState.Begin();
+        TelescopeScopeState.ScrollZoom(99);
+        var mode = TelescopeScopeState.Mode;
+        TelescopeScopeState.CycleMode();
+        var editing = TelescopeScopeState.Mode;
+        TelescopeScopeState.End();
+
+        try
+        {
+            TelescopeScopeState.BeginMounted(14);
+            Assert.True(TelescopeScopeState.IsMounted);
+            Assert.Equal(14, TelescopeScopeState.ZoomStep);
+            TelescopeScopeState.CycleMode();
+            Assert.Equal(ObservationMode.Observe, TelescopeScopeState.Mode);
+            TelescopeScopeState.ScrollZoom(99);
+            Assert.Equal(20, TelescopeScopeState.ZoomStep);
+            Assert.Equal(0.01f, TelescopeScopeState.GetFovMultiplier(), 6);
+            TelescopeScopeState.ScrollZoom(-99);
+            Assert.Equal(0.45f, TelescopeScopeState.GetFovMultiplier(), 6);
+            TelescopeScopeState.End();
+            Assert.False(TelescopeScopeState.IsScoped);
+            Assert.False(TelescopeScopeState.IsMounted);
+            Assert.Equal(editing, TelescopeScopeState.Mode);
+            Assert.Equal(5, TelescopeScopeState.ZoomStep);
+            Assert.Equal(5, TelescopeScopeState.MaxZoomStep);
+        }
+        finally
+        {
+            TelescopeScopeState.End();
+            while (TelescopeScopeState.Mode != mode) TelescopeScopeState.CycleMode();
+        }
+    }
+
+    [Fact]
     public void ScopeZoom_Defaults_To_Five_Steps()
     {
         TelescopeScopeState.Begin();

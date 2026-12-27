@@ -1,0 +1,28 @@
+{
+  "code": "deepskytelescope",
+  "class": "AstraTerra.Blocks.BlockDeepSkyTelescope",
+  "entityClass": "AstraTerra.Blocks.BlockEntityDeepSkyTelescope",
+  "behaviors": [{ "name": "Unstable", "properties": { "attachedToFaces": ["down"] } }],
+  "creativeinventory": { "general": ["*"], "tools": ["*"], "astraterra": ["*"] },
+  "shape": { "base": "block/deep-sky-telescope" },
+  "textures": {
+    "brass": { "base": "game:block/metal/plate/brass" },
+    "bronze": { "base": "game:block/metal/ingot/blackbronze" },
+    "walnut": { "base": "game:block/wood/debarked/walnut" },
+    "lens": { "base": "game:item/resource/ungraded/lapislazuli" },
+    "glint": { "base": "game:item/resource/ungraded/clearquartz" }
+  },
+  "blockmaterial": "Metal",
+  "resistance": 1.5,
+  "maxStackSize": 1,
+  "lightAbsorption": 0,
+  "faceCullMode": "NeverCull",
+  "sidesolid": { "all": false },
+  "sideopaque": { "all": false },
+  "sideao": { "all": false },
+  "rainPermeable": true,
+  "collisionbox": { "x1": 0.2, "y1": 0, "z1": 0.2, "x2": 0.8, "y2": 0.8, "z2": 0.8 },
+  "selectionbox": { "x1": 0.125, "y1": 0, "z1": 0, "x2": 0.875, "y2": 1, "z2": 1 },
+  "sounds": { "place": "game:block/ingot", "break": "game:block/ingot", "hit": "game:block/ingot" },
+  "guiTransform": { "rotation": { "x": -15, "y": 135, "z": 0 }, "scale": 1.15 }
+}

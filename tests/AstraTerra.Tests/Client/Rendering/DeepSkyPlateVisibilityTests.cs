@@ -1,6 +1,7 @@
 using AstraTerra.Astronomy;
 using AstraTerra.Client.Observation;
 using AstraTerra.Client.Rendering;
+using AstraTerra.Observation;
 using Xunit;
 
 namespace AstraTerra.Tests.Client.Rendering;
@@ -190,6 +191,16 @@ public sealed class DeepSkyPlateVisibilityTests
         Assert.Equal(0.021f, wide, 3);
         Assert.Equal(0.42f, full, 3);
         Assert.True(wide < full / 10f);
+    }
+
+    [Fact]
+    public void Mounted_Field_Brings_Out_Faint_Plates_Only_Beyond_Precision_Zoom_At_Night()
+    {
+        const float precision = TelescopeObservationState.PrecisionMaxZoomFovMultiplier;
+        const float narrow = MountedSight.NarrowestField;
+        Assert.Equal(0.21f, DeepSkyPlateVisibility.CalculateOpacity(.5, precision, 1), 5);
+        Assert.Equal(0.35f, DeepSkyPlateVisibility.CalculateOpacity(.5, narrow, 1), 5);
+        Assert.Equal(0f, DeepSkyPlateVisibility.CalculateOpacity(.5, narrow, .6));
     }
 
     [Fact]
