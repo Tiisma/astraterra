@@ -15,10 +15,8 @@ public enum NearBodyKind
 /// that square the body's own disc fills.
 /// </summary>
 /// <remarks>
-/// The image is supplied by whoever authors the body rather than modelled here, because a ringed
-/// giant's face is a picture, not a parameter list. Everything outside the disc must be transparent;
-/// rings live in that margin, which is what <paramref name="DiscFraction"/> is for -- the shading
-/// pass needs to know where the globe ends and the ring plane begins.
+/// A producer may supply a globe and a separate ring for dynamic lighting. Legacy
+/// composite faces keep their transparent margin and the original phase shading.
 /// </remarks>
 /// <param name="Size">Width and height of the square image, in pixels.</param>
 /// <param name="RgbaPixels">
@@ -29,7 +27,100 @@ public enum NearBodyKind
 /// The body's own disc as a fraction of the image's half-width: 1 when the image is all globe, less
 /// when rings need room around it.
 /// </param>
-public sealed record NearBodyFace(int Size, int[] RgbaPixels, double DiscFraction);
+public sealed record NearBodyFace(int Size, int[] RgbaPixels, double DiscFraction)
+{
+    public NearBodyRing? Ring { get; init; }
+    public string? Atmosphere { get; init; }
+    public NearBodySurfaceMap? SurfaceMap { get; init; }
+
+    public NearBodyWeather? Weather { get; init; }
+
+    public NearBodyFace WithWeather(float red, float green, float blue, float rim, int bands,
+        double windTurnsPerDay, double stormLongitudeTurns, double stormLatitudeDeg, double stormWidthDeg,
+        double stormHeightDeg, float stormRed, float stormGreen, float stormBlue)
+        => this with { Weather = new(red, green, blue, rim, bands, windTurnsPerDay, stormLongitudeTurns,
+            stormLatitudeDeg, stormWidthDeg, stormHeightDeg, stormRed, stormGreen, stormBlue) };
+
+    // Optional: older clients can continue using the same static disc and portrait.
+    public NearBodyFace WithSurfaceMap(int width, int height, int[] rgba, double turnsPerDay, double initialTurns)
+    {
+        if (width < 2 || height < 2 || (long)width * height != rgba.Length ||
+            !double.IsFinite(turnsPerDay) || !double.IsFinite(initialTurns)) return this;
+        return this with { SurfaceMap = new(width, height, rgba, turnsPerDay, initialTurns) };
+    }
+
+    // Keep the original face constructor for catalog producers compiled against older releases.
+    public NearBodyFace WithRing(NearBodyFace texture, double innerUv, double outerUv, double bakedOpenness,
+        double inner, double outer, double division, double opacity, double openness, double roll)
+        => this with { Ring = new NearBodyRing(texture, innerUv, outerUv, bakedOpenness,
+            inner, outer, division, opacity, openness, roll) };
+
+    // Optional extension for producers that measured the annulus at asset build time.
+    public NearBodyFace WithRingProfile(byte[] radialRgba)
+    {
+        if (Ring is null || radialRgba.Length < 8 || radialRgba.Length % 4 != 0) return this;
+        var samples = new int[radialRgba.Length / 4];
+        for (var i = 0; i < samples.Length; i++)
+        {
+            samples[i] = System.Buffers.Binary.BinaryPrimitives.ReadInt32LittleEndian(radialRgba.AsSpan(4 * i));
+        }
+        return this with { Ring = Ring with { RadialRgba = samples } };
+    }
+}
+
+/// <summary>Longitude map, north first. Spin is relative to the observer's orbit.</summary>
+public sealed record NearBodySurfaceMap(int Width, int Height, int[] RgbaPixels, double TurnsPerDay, double InitialTurns)
+{
+    public double PhaseAt(double totalDays)
+    {
+        var turns = InitialTurns + totalDays * TurnsPerDay;
+        return turns - Math.Floor(turns);
+    }
+}
+
+/// <summary>UV radii are fractions of texture width. Physical radii are in globe radii.</summary>
+public sealed record NearBodyRing(NearBodyFace Texture, double InnerUv, double OuterUv, double BakedOpenness,
+    double Inner, double Outer, double Division, double Opacity, double Openness, double Roll)
+{
+    // The GPU filters this row across the annulus. For a shadow, interpolate the
+    // same coverage here, without needing the full bitmap on the server.
+    public int[]? RadialRgba { get; init; }
+
+    public double TransmissionAt(double radius, double penumbra = 0)
+    {
+        if (RadialRgba is not { Length: >= 2 } row || Outer <= Inner)
+            return 1 - BandOpacity(radius, penumbra);
+
+        double Blocked(double r)
+        {
+            if (r < Inner || r > Outer) return 0;
+            var u = (r - Inner) / (Outer - Inner) * (row.Length - 1);
+            var i = Math.Min((int)u, row.Length - 2);
+            var left = row[i] >>> 24;
+            var right = row[i + 1] >>> 24;
+            return BandOpacity(r) * (left + (right - left) * (u - i)) / 255;
+        }
+
+        if (penumbra <= 0) return 1 - Blocked(radius);
+        if (radius + penumbra < Inner || radius - penumbra > Outer) return 1;
+        // Five chords across the projected solar disc, weighted by chord length.
+        var step = penumbra * .4;
+        return 1 - (3 * (Blocked(radius - 2 * step) + Blocked(radius + 2 * step))
+            + 4.5 * (Blocked(radius - step) + Blocked(radius + step)) + 5 * Blocked(radius)) / 20;
+    }
+
+    // Vertex opacity excludes texture alpha. The shader applies that exactly once.
+    internal double BandOpacity(double radius, double penumbra = 0)
+    {
+        var edge = Math.Min(radius - Inner, Outer - radius);
+        if (Division > Inner && Division < Outer)
+        {
+            edge = Math.Min(edge, Math.Abs(radius - Division) - (Outer - Inner) * .025);
+        }
+        var coverage = penumbra > 0 ? Math.Clamp(.5 + edge / (2 * penumbra), 0, 1) : edge >= 0 ? 1 : 0;
+        return Math.Clamp(Opacity, 0, 1) * coverage;
+    }
+}
 
 /// <summary>
 /// A near body that goes round the same body the observer's world goes round: a sibling moon
@@ -185,7 +276,10 @@ public sealed record NearBodyEntry(
     NearBodyFace Face,
     NearBodyOrbit? Orbit = null,
     NearBodyTrack? Track = null
-);
+)
+{
+    public NearBodyFace? Portrait { get; init; }
+}
 
 /// <summary>
 /// The near bodies of the observer's own world, and whether Vintage Story's moon still belongs in

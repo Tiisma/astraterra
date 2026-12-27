@@ -1,3 +1,4 @@
+using Vector3 = System.Numerics.Vector3;
 using Vintagestory.API.Common;
 using Vintagestory.API.MathTools;
 
@@ -440,11 +441,60 @@ public sealed class NearBodyLightController
             localSidereal);
         var (gx, gy, gz) = SkyProjection.GetWorldDirection(horizontal.AzimuthDeg, horizontal.AltitudeDeg);
 
-        return NearBodyLight.Illumination(
+        var result = NearBodyLight.Illumination(
             giant,
             new SkyDirection(gx, gy, gz),
             horizontal.AltitudeDeg,
             sunDirection);
+        if (giant.EclipseGeometry is not { } geometry || result.SolarObscuration >= 1)
+        {
+            return result;
+        }
+
+        var bodies = NearBodyRenderModel.Place(geometry, totalDays, latitudeDeg, localSidereal,
+            sunDirection, longitudeDeg, includeHidden: true);
+        return result with { SolarObscuration = SolarCoverage(bodies, sunDirection, result.SolarObscuration) };
+    }
+
+    // Only pay for disc sampling during a possible ring or sibling contact. Use the union of
+    // silhouettes, so overlapping moons never double-count a blocked part of the sun.
+    internal static double SolarCoverage(IReadOnlyList<PlacedNearBody> bodies, SkyDirection direction, double globe)
+    {
+        var contact = false;
+        foreach (var body in bodies)
+        {
+            if (body.Body.Face.Ring is null && body.Body.Kind == NearBodyKind.ParentPlanet) continue;
+            var reach = body.Body.Face.Ring is null ? body.GlobeAngularDiameterDeg
+                : 2 * NearBodyRenderModel.AngularReach(body.Body, body.AngularDiameterDeg);
+            if (2 * NearBodyLight.SeparationDeg(body.Direction, direction) <= reach + NearBodyLight.SunAngularDiameterDeg)
+            {
+                contact = true;
+                break;
+            }
+        }
+        if (!contact) return globe;
+
+        var casters = bodies.Select(b => new NearBodyShadows(b)).ToArray();
+        var sun = NearBodyShadows.Vector(direction);
+        var reference = Math.Abs(sun.Y) > .99 ? Vector3.UnitZ : Vector3.UnitY;
+        var right = Vector3.Normalize(Vector3.Cross(sun, reference));
+        var up = Vector3.Cross(right, sun);
+        const int samples = 128;
+        double covered = 0;
+        for (var i = 0; i < samples; i++)
+        {
+            var radius = .004625f * MathF.Sqrt((i + .5f) / samples);
+            var (sin, cos) = MathF.SinCos(i * 2.3999632f);
+            var ray = Vector3.Normalize(sun + radius * (cos * right + sin * up));
+            var transmission = 1.0;
+            foreach (var caster in casters)
+            {
+                transmission *= caster.SkyTransmission(ray);
+                if (transmission <= 0) break;
+            }
+            covered += 1 - transmission;
+        }
+        return Math.Max(globe, covered / samples);
     }
 
 }

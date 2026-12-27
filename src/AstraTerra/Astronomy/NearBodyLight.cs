@@ -6,17 +6,12 @@ namespace AstraTerra.Astronomy;
 /// </summary>
 /// <remarks>
 /// <para>
-/// This is deliberately not a <see cref="NearBodyEntry"/>. An entry carries a painted face, which a
-/// dedicated server has no business decoding and no way to draw; light needs four numbers and the
-/// server needs them too, because what a giant does to the light is what decides whether things
-/// spawn in the open at night. So the drawing catalog and the lighting source travel separately,
-/// and only this half crosses to the server.
+/// Both server and client compute light levels. The source carries only the geometry
+/// needed for planetshine and solar coverage. A dedicated server never decodes the artwork.
 /// </para>
 /// <para>
-/// The angular diameter here is the <em>globe</em>, not the whole drawn face. Rings both reflect
-/// light and cast shadow, and an edge-on ring seen from inside its own plane does neither in any
-/// amount worth modelling, so the ring margin is dropped and the sphere is what lights and what
-/// eclipses.
+/// Planetshine depends on the globe alone. The controller also checks optional moons and
+/// inclined, partially transmitting rings against the solar disc for eclipse light levels.
 /// </para>
 /// </remarks>
 /// <param name="AngularDiameterDeg">The globe's width on the sky, rings excluded.</param>
@@ -36,7 +31,11 @@ public sealed record NearBodyLightSource(
     double HourAngleDeg,
     double DeclinationDeg,
     double Albedo
-);
+)
+{
+    /// <summary>Optional geometry-only catalog, with no decoded image data on the server.</summary>
+    public NearBodyCatalog? EclipseGeometry { get; init; }
+}
 
 /// <summary>
 /// What the parent giant is doing to the light right now: how much it is adding to the night, and
