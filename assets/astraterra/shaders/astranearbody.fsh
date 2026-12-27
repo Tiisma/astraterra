@@ -39,9 +39,42 @@ uniform vec4 jets;      // jet count, relative drift, rotating flow direction
 uniform vec4 vortex;    // centre and semi-axes in map coordinates
 uniform vec3 stormTint;
 uniform vec4 bounce;    // direction to the parent and reflected intensity
+uniform vec4 atmosphere; // weather opacity, seeing offset across and up in radians, air on
 
 const float pi = 3.14159265;
 const float solarSlope = 0.00462516;
+
+// The air in front of the body, per pixel, so a wide globe reddens along its
+// lower limb only. Same numbers as SkyAtmosphere on the CPU side.
+const vec3 extinction = vec3(.06,.10,.17); // magnitudes per airmass, red, green, blue
+const float dayVeilDepth = .28768207;      // -ln(1 - .25): a quarter veiled at the zenith
+
+float airmass(float altitude) {
+    float a = clamp(altitude,0.0,90.0);
+    return 1.0/(sin(radians(a))+.50572*pow(a+6.07995,-1.6364));
+}
+
+// Counted from the zenith, where the rest of this shader was tuned.
+vec4 throughAir(vec4 colour, vec3 ray) {
+    if (atmosphere.w <= 0.0) return colour;
+    float x = airmass(degrees(asin(clamp(ray.y,-1.0,1.0))));
+    float day = clamp(material.z,0.0,1.0);
+    vec3 tint = pow(vec3(10.0),-.4*extinction*max(0.0,x-1.0))
+        * vec3(1.0-.12*day,1.0-.05*day,1.0);
+    float zenith = 1.0-day*(1.0-exp(-dayVeilDepth));
+    float veil = (1.0-day*(1.0-exp(-dayVeilDepth*x)))/max(1e-4,zenith);
+    return vec4(colour.rgb*tint,colour.a*clamp(veil,0.0,1.0)*atmosphere.x);
+}
+
+// The seeing shifts the whole image a little. Only an eyepiece shows it.
+vec3 seeing(vec3 ray) {
+    if (atmosphere.y == 0.0 && atmosphere.z == 0.0) return ray;
+    vec3 across = cross(vec3(0,1,0),ray);
+    float size = length(across);
+    across = size > 1e-5 ? across/size : vec3(1,0,0);
+    vec3 up = cross(ray,across);
+    return normalize(ray-atmosphere.y*across-atmosphere.z*up);
+}
 
 // Exact overlap of the projected solar disc and the intervening body.
 // Only partial contacts pay for the two circular segments.
@@ -277,7 +310,7 @@ void main() {
     // GUI even when the scene framebuffer runs at a different resolution.
     vec2 lens = scopePosition * gl_FragCoord.w;
     if (dot(lens,lens) > 1.0) discard;
-    vec3 ray = normalize(sight);
+    vec3 ray = seeing(normalize(sight));
     float pixel = max(length(dFdx(ray)),length(dFdy(ray)));
     if (ringPass == 0) outColor = drawGlobe(ray,pixel);
     else outColor = drawRing(ray,pixel);
@@ -290,6 +323,7 @@ void main() {
         vec3 behind = skyKnown != 0 ? skyBehind(ray) : vec3(0.0);
         outColor = vec4((outColor.rgb*a+behind*hidden)/max(1e-4,a+hidden),a+hidden);
     }
+    outColor = throughAir(outColor,ray);
     if (outColor.a < .001) discard;
     outGlow = vec4(0,0,0,outColor.a);
 #if SSAOLEVEL > 0

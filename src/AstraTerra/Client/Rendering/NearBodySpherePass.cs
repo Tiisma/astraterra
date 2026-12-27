@@ -11,6 +11,12 @@ namespace AstraTerra.Client.Rendering;
 internal sealed class NearBodySpherePass(ICoreClientAPI api, NearBodyCatalog catalog) : IDisposable
 {
     private const string Name = "astranearbody";
+
+    /// <summary>
+    /// One seed for every near body: the same air is in front of a moon and the giant behind it,
+    /// so they shiver together.
+    /// </summary>
+    private const int SeeingSeed = 0x4e454152;
     private readonly Dictionary<string, LoadedTexture> textures = new(StringComparer.Ordinal);
     private readonly float[] shadowData = new float[NearBodyContacts.MaximumBodies * 4];
     private MeshRef? quad;
@@ -78,7 +84,7 @@ internal sealed class NearBodySpherePass(ICoreClientAPI api, NearBodyCatalog cat
     }
 
     public void Draw(List<PlacedNearBody> visible, List<NearBodyShadows> system,
-        double days, float daylight, float[] model, Vector2 scopeScale)
+        double days, float daylight, float[] model, Vector2 scopeScale, SkyAir air, double seconds)
     {
         var program = Program();
         if (quad is null) Prepare();
@@ -118,10 +124,14 @@ internal sealed class NearBodySpherePass(ICoreClientAPI api, NearBodyCatalog cat
             foreach (var placed in visible)
             {
                 if (placed.Body.Face.Ring is not null) ringed = placed;
+                SetAtmosphere(program, placed, air, seconds);
                 DrawBody(program, placed, sun, days, daylight, system, parent, false);
             }
             if (ringed is not null && annulus is not null)
+            {
+                SetAtmosphere(program, ringed, air, seconds);
                 DrawBody(program, ringed, sun, days, daylight, system, parent, true);
+            }
             if (!reported)
             {
                 api.Logger.Event("AstraTerra spherical sky active: bodies={0}, maps={1}, ring={2}, weather={3}, planetshine=True, shared globe quad.",
@@ -157,6 +167,15 @@ internal sealed class NearBodySpherePass(ICoreClientAPI api, NearBodyCatalog cat
             ambient.BlendedFogMin + Math.Max(ambient.BlendedFogDensity * 120f - 0.12f, 0f));
         program.Uniform("skyFog", fog.R, fog.G, fog.B, fog.A);
         program.Uniform("flatFog", uniforms.FlagFogDensity, uniforms.FlatFogStartYPos);
+    }
+
+    /// <summary>The air in front of this body: the weather, and the seeing at its altitude.</summary>
+    private static void SetAtmosphere(IShaderProgram program, PlacedNearBody placed, SkyAir air, double seconds)
+    {
+        var (across, up) = SkyAtmosphere.SeeingOffsetDeg(seconds, SeeingSeed, placed.AltitudeDeg);
+        const double radians = Math.PI / 180.0;
+        program.Uniform("atmosphere", SkyAtmosphere.WeatherOpacity(air), (float)(across * radians),
+            (float)(up * radians), 1f);
     }
 
     private static void SetWeather(IShaderProgram program, NearBodyWeather? weather, double days)
