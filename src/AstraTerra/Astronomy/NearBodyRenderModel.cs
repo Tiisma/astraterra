@@ -198,7 +198,7 @@ public static class NearBodyRenderModel
                 cutoff + HorizonFadeBandDeg,
                 cutoff))
         {
-            EquatorialPole = body.Face.Ring is null ? null :
+            EquatorialPole = body.Face.Ring is null && body.Face.SurfaceMap is null ? null :
                 new SkyDirection(0, Math.Sin(ToRadians(latitudeDeg)), -Math.Cos(ToRadians(latitudeDeg)))
         };
     }

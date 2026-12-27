@@ -70,6 +70,7 @@ public sealed class NearBodyRenderer : IRenderer
     private static readonly Vec4f NoFog = new(0f, 0f, 0f, 1f);
     private NearBodyCatalog catalog = NearBodyCatalog.Empty;
     private NearBodyCatalog? pending;
+    private NearBodySpherePass? spheres;
     private bool renderingDisabledAfterFailure;
 
     public NearBodyRenderer(ICoreClientAPI api)
@@ -105,6 +106,8 @@ public sealed class NearBodyRenderer : IRenderer
         {
             pending = null;
             catalog = replacement;
+            spheres?.Dispose();
+            spheres = NearBodySpherePass.Supports(catalog) ? new NearBodySpherePass(api, catalog) : null;
             HidesVanillaMoon = replacement.HidesVanillaMoon;
             RetireUnusedPasses(replacement);
         }
@@ -135,6 +138,8 @@ public sealed class NearBodyRenderer : IRenderer
             pass.Dispose();
         }
 
+        spheres?.Dispose();
+        spheres = null;
         passes.Clear();
         HidesVanillaMoon = false;
         SkyDiscsInFront.Clear();
@@ -201,6 +206,7 @@ public sealed class NearBodyRenderer : IRenderer
 
         var render = api.Render;
         var shader = render.StandardShader;
+        var standardActive = false;
 
         render.GlToggleBlend(true, EnumBlendMode.Standard);
         render.GlDisableCullFace();
@@ -208,7 +214,22 @@ public sealed class NearBodyRenderer : IRenderer
         render.GLDepthMask(false);
         try
         {
+            if (spheres is not null)
+            {
+                try
+                {
+                    spheres.Draw(placed, casters, calendar.TotalDays, Math.Clamp(calendar.DayLightStrength, 0f, 1f), modelMatrix);
+                    return;
+                }
+                catch (Exception error)
+                {
+                    api.Logger.Warning("AstraTerra spherical sky unavailable, using mesh rendering: {0}", error);
+                    spheres.Dispose();
+                    spheres = null;
+                }
+            }
             shader.Use();
+            standardActive = true;
             shader.Uniform("skyShaded", 0);
             shader.RgbaAmbientIn = ColorUtil.WhiteRgbVec;
             shader.RgbaFogIn = NoFog;
@@ -256,7 +277,7 @@ public sealed class NearBodyRenderer : IRenderer
         }
         finally
         {
-            shader.Stop();
+            if (standardActive) shader.Stop();
             render.GLDepthMask(true);
             render.GlToggleBlend(false, EnumBlendMode.Standard);
             render.GlEnableCullFace();

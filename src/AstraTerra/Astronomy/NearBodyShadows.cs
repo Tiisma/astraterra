@@ -9,6 +9,8 @@ namespace AstraTerra.Astronomy;
 /// </summary>
 public readonly struct NearBodyShadows
 {
+    private static readonly double SolarSlope = Math.Tan(NearBodyLight.SunAngularDiameterDeg * Math.PI / 360);
+
     public readonly Vector3 Center;
     public readonly float Radius;
     public readonly Vector3 Right;
@@ -76,13 +78,31 @@ public readonly struct NearBodyShadows
         var offset = Center - point;
         var distance = Vector3.Dot(offset, sun);
         if (distance <= 0 || Radius <= 0) return 1;
-        var miss = (offset - distance * sun).Length();
-        var solarRadius = distance * .004625f; // tan(0.53 degrees / 2)
-        if (miss >= Radius + solarRadius) return 1;
-        if (miss <= Radius - solarRadius) return 0;
-        // Penumbra. A small distant moon cannot cover more than its projected area.
-        var coverage = Math.Clamp((Radius + solarRadius - miss) / (2 * solarRadius), 0, 1);
-        return 1 - Math.Min(coverage, Radius * Radius / (solarRadius * solarRadius));
+        // Project the solar disc onto the caster plane. Keep squared distances
+        // in double precision and skip all trig outside the partial contacts.
+        var delta = offset - distance * sun;
+        var missSquared = (double)delta.X * delta.X + (double)delta.Y * delta.Y + (double)delta.Z * delta.Z;
+        var solarRadius = distance * SolarSlope;
+        var outer = Radius + solarRadius;
+        if (missSquared >= outer * outer) return 1;
+        var inner = Radius - solarRadius;
+        var ratio = Radius / solarRadius;
+        if (missSquared <= inner * inner) return inner >= 0 ? 0 : 1 - ratio * ratio;
+
+        // The common chord cuts a circular segment from each disc. Sum their
+        // areas in solar-radius units, including the smaller segment of an
+        // annular eclipse as the moon enters or leaves the solar limb.
+        var miss = Math.Sqrt(missSquared);
+        var sunCut = ((miss - Radius) * (miss + Radius) + solarRadius * solarRadius) / (2 * miss * solarRadius);
+        var moonCut = ((miss - solarRadius) * (miss + solarRadius) + (double)Radius * Radius) / (2 * miss * Radius);
+        var coverage = (Segment(sunCut) + ratio * ratio * Segment(moonCut)) / Math.PI;
+        return Math.Clamp(1 - coverage, 0, 1);
+
+        static double Segment(double cut)
+        {
+            var x = Math.Clamp(cut, -1, 1);
+            return Math.Acos(x) - x * Math.Sqrt(1 - x * x);
+        }
     }
 
     public double Sunlight(Vector3 point, Vector3 sun, IReadOnlyList<NearBodyShadows> casters, bool onRing)

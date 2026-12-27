@@ -31,6 +31,15 @@ public sealed record NearBodyFace(int Size, int[] RgbaPixels, double DiscFractio
 {
     public NearBodyRing? Ring { get; init; }
     public string? Atmosphere { get; init; }
+    public NearBodySurfaceMap? SurfaceMap { get; init; }
+
+    // Optional: older clients can continue using the same static disc and portrait.
+    public NearBodyFace WithSurfaceMap(int width, int height, int[] rgba, double turnsPerDay, double initialTurns)
+    {
+        if (width < 2 || height < 2 || (long)width * height != rgba.Length ||
+            !double.IsFinite(turnsPerDay) || !double.IsFinite(initialTurns)) return this;
+        return this with { SurfaceMap = new(width, height, rgba, turnsPerDay, initialTurns) };
+    }
 
     // Keep the original face constructor for catalog producers compiled against older releases.
     public NearBodyFace WithRing(NearBodyFace texture, double innerUv, double outerUv, double bakedOpenness,
@@ -48,6 +57,16 @@ public sealed record NearBodyFace(int Size, int[] RgbaPixels, double DiscFractio
             samples[i] = System.Buffers.Binary.BinaryPrimitives.ReadInt32LittleEndian(radialRgba.AsSpan(4 * i));
         }
         return this with { Ring = Ring with { RadialRgba = samples } };
+    }
+}
+
+/// <summary>Longitude map, north first. Spin is relative to the observer's orbit.</summary>
+public sealed record NearBodySurfaceMap(int Width, int Height, int[] RgbaPixels, double TurnsPerDay, double InitialTurns)
+{
+    public double PhaseAt(double totalDays)
+    {
+        var turns = InitialTurns + totalDays * TurnsPerDay;
+        return turns - Math.Floor(turns);
     }
 }
 
