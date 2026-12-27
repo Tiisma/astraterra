@@ -106,6 +106,10 @@ public static class SkyStarSunMoonRenderer
     private static ICoreClientAPI? api;
     private static AstraTerraConfig? config;
     private static StarCatalog? catalog;
+
+    // The shipped Milky Way is this galaxy seen from Earth. Once another mod replaces the star
+    // catalog the sky is somewhere else, and that mod draws its own galaxy, so the band is hidden.
+    private static bool shippedMilkyWayHidden;
     private static IReadOnlyList<MeteorShowerEntry> meteorShowers = Array.Empty<MeteorShowerEntry>();
     private static PlanetCatalog? planetCatalog;
     private static CometCatalog? cometCatalog;
@@ -333,11 +337,17 @@ public static class SkyStarSunMoonRenderer
         PlatesReportedWithoutTexture.Clear();
         cachedDeepSkySiderealDeg = double.NaN;
         deepSkyPlateMeshesDirty = true;
+        shippedMilkyWayHidden = true;
         api?.Logger.Notification(
-            "AstraTerra sky renderer catalog replaced: stars={0}; deepSkyObjects={1}",
+            "AstraTerra sky renderer catalog replaced: stars={0}; deepSkyObjects={1}; shippedMilkyWay=hidden",
             replacement.Stars.Count,
             replacement.DeepSkyObjects.Count);
     }
+
+    /// <summary>
+    /// Whether the shipped Milky Way is hidden because another mod replaced the star catalog.
+    /// </summary>
+    public static bool ShippedMilkyWayHidden => shippedMilkyWayHidden;
 
     /// <summary>
     /// Replaces the planets, or passes null for a sky that has none. See
@@ -462,6 +472,7 @@ public static class SkyStarSunMoonRenderer
 
     public static void Reset()
     {
+        shippedMilkyWayHidden = false;
         milkyWayMesh?.Dispose();
         milkyWayMesh = null;
         foreach (var plateMesh in DeepSkyPlateMeshes.Values)
@@ -683,7 +694,7 @@ public static class SkyStarSunMoonRenderer
         var brightnessBias = config.StarBrightnessBias * (float)renderDarkness;
         // The band answers to the night rather than to the star brightness bias: it is surface
         // brightness, and it goes first when the sky is anything but properly dark.
-        var milkyWayAlpha = SkyRenderPaths.IsEnabled(SkyRenderPath.MilkyWay)
+        var milkyWayAlpha = !shippedMilkyWayHidden && SkyRenderPaths.IsEnabled(SkyRenderPath.MilkyWay)
             ? MilkyWayVisibility.CalculateOpacity(
                 renderDarkness,
                 calendar.MoonPhaseBrightness,
