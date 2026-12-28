@@ -4,7 +4,7 @@ namespace AstraTerra.Observation;
 
 /// <summary>
 /// Smoked glass fitted on a hand-held telescope. It stops the sun from dazzling and, in exchange,
-/// leaves almost nothing to see at night. The sextant needs none: its own tinted shades do the job.
+/// leaves almost nothing to see at night. The Solar Sextant has its own sun filter.
 /// </summary>
 /// <remarks>
 /// <para>

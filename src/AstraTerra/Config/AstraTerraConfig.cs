@@ -120,8 +120,8 @@ public sealed class AstraTerraConfig
 
     /// <summary>
     /// Server only: when true, looking at the sun through a hand-held telescope or a sextant
-    /// dazzles the player, unless the telescope has smoked glass fitted or the sextant a tinted
-    /// shade swung in. Off by default. Sent to every client; players have no setting of their own.
+    /// dazzles the player, unless the telescope has smoked glass fitted or the Solar Sextant
+    /// has its sun filter engaged. Off by default. The server controls this for all clients.
     /// </summary>
     public bool ServerSunGlare { get; set; }
 
