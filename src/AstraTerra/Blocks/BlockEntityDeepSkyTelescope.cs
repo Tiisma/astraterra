@@ -1,50 +1,22 @@
+using AstraTerra.Items;
 using AstraTerra.Observation;
 using Vintagestory.API.Client;
 using Vintagestory.API.Common;
-using Vintagestory.API.Datastructures;
-using Vintagestory.API.Server;
 
 namespace AstraTerra.Blocks;
 
-public sealed class BlockEntityDeepSkyTelescope : BlockEntity
+/// <summary>The large telescope on its own mount, which a clock can be fitted to.</summary>
+public sealed class BlockEntityDeepSkyTelescope() : BlockEntityTelescopeMount("deepskytelescope")
 {
-    private const int SetSight = 1001;
-    public MountedSight? Sight { get; private set; }
+    // The clock is modelled about the middle of its block with its shaft along X. This puts the
+    // shaft on the free end of the mount's axle; see "axle" in shapes/block/deep-sky-telescope.json.
+    private static readonly float[] OnAxle = Matrixf.Create().Translate(-4.6f / 16f, 2f / 16f, 0f).Values;
 
-    public void SaveSight(ICoreClientAPI client, MountedSight sight)
-    {
-        if (sight.IsValid && sight != Sight)
-        {
-            client.Network.SendBlockEntityPacket(Pos, SetSight, sight.Encode());
-        }
-    }
+    public override TelescopeOptics? Optics => TelescopeOptics.DeepSky;
 
-    public override void OnReceivedClientPacket(
-        IServerPlayer fromPlayer, int packetId, SerializedData data, ref CachedAccessPerms perms)
-    {
-        if (packetId != SetSight)
-        {
-            base.OnReceivedClientPacket(fromPlayer, packetId, data, ref perms);
-            return;
-        }
+    public override bool HasClockDrive => Part is not null;
 
-        if (MountedSight.Decode(data.RawData) is { } sight
-            && perms.TryAccessingBlockAtPos(EnumBlockAccessFlags.Use, true, "deep-sky telescope"))
-        {
-            Sight = sight;
-            MarkDirty();
-        }
-    }
+    protected override bool Accepts(CollectibleObject part) => part is ItemClockDrive;
 
-    public override void ToTreeAttributes(ITreeAttribute tree)
-    {
-        base.ToTreeAttributes(tree);
-        if (Sight is { } sight) tree.SetBytes("sight", sight.Encode());
-    }
-
-    public override void FromTreeAttributes(ITreeAttribute tree, IWorldAccessor world)
-    {
-        base.FromTreeAttributes(tree, world);
-        Sight = MountedSight.Decode(tree.GetBytes("sight"));
-    }
+    protected override float[][] genTransformationMatrices() => [OnAxle];
 }

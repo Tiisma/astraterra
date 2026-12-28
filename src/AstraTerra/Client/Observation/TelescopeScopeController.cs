@@ -1,3 +1,4 @@
+using AstraTerra.Astronomy;
 using AstraTerra.Blocks;
 using AstraTerra.Items;
 using AstraTerra.Observation;
@@ -10,9 +11,11 @@ namespace AstraTerra.Client.Observation;
 public sealed class TelescopeScopeController : IRenderer
 {
     private ICoreClientAPI? api;
-    private BlockEntityDeepSkyTelescope? mount;
+    private ITelescopeMount? mount;
     private MountedSight sight;
     private MountedSight? originalSight;
+    private ClockDrive drive;
+    private double siderealDeg;
     private float returnYaw;
     private float returnPitch;
     private bool dragging;
@@ -49,16 +52,18 @@ public sealed class TelescopeScopeController : IRenderer
 
     public void Dispose() => OnLeaveWorld();
 
-    public void ObserveThrough(BlockEntityDeepSkyTelescope telescope)
+    public void ObserveThrough(ITelescopeMount telescope)
     {
-        if (api?.World.Player is not { } player || mount != null || !CanObserve(player, telescope)) return;
+        if (api?.World.Player is not { } player || mount != null
+            || telescope.Optics is not { } optics || !CanObserve(player, telescope)) return;
 
         mount = telescope;
         returnYaw = player.CameraYaw;
         returnPitch = player.CameraPitch;
         originalSight = telescope.Sight;
         sight = originalSight ?? MountedSight.Initial(returnYaw);
-        TelescopeScopeState.BeginMounted(sight.Zoom);
+        TelescopeScopeState.BeginMounted(sight.Zoom, optics);
+        SetDrive(sight.Driven, ReadSky(player).SiderealDeg);
         Point(player, sight.Yaw, sight.Pitch);
     }
 
@@ -66,25 +71,64 @@ public sealed class TelescopeScopeController : IRenderer
     {
         if (mount == null || api == null) return;
         var player = api.World.Player;
-        if (!TelescopeScopeState.IsMounted || !api.Input.MouseGrabbed || !CanObserve(player, mount))
+        if (!TelescopeScopeState.IsMounted || !api.Input.MouseGrabbed || mount.Optics != TelescopeScopeState.Optics
+            || !CanObserve(player, mount))
         {
             LeaveMount();
             return;
         }
 
-        sight = (sight with { Zoom = TelescopeScopeState.ZoomStep }).Aim(player.CameraYaw, player.CameraPitch, dragging);
+        // Somebody else may fit the clock, or take it off, while this observer is looking.
+        if (mount.HasClockDrive != TelescopeScopeState.ClockDrive.HasValue) SetDrive(sight.Driven, ReadSky(player).SiderealDeg);
+
+        var standing = sight with { Zoom = TelescopeScopeState.ZoomStep };
+        sight = standing.Aim(player.CameraYaw, player.CameraPitch, dragging, TelescopeScopeState.Optics);
+        if (sight.Driven)
+        {
+            // The drag was made against the last frame's sky, so the drive is reset there and then
+            // carried on to this one; otherwise every drag would lose a frame of the sky's turn.
+            if (sight != standing) drive = ClockDrive.Engage(sight, siderealDeg);
+            (var latitudeDeg, siderealDeg) = ReadSky(player);
+            sight = drive.Follow(sight, latitudeDeg, siderealDeg);
+        }
+
         Point(player, sight.Yaw, sight.Pitch);
     }
 
-    private static bool CanObserve(IClientPlayer player, BlockEntityDeepSkyTelescope telescope)
+    private void SetDrive(bool on, double nowDeg)
+    {
+        var hasClock = mount?.HasClockDrive == true;
+        siderealDeg = nowDeg;
+        sight = sight with { Driven = on && hasClock };
+        drive = ClockDrive.Engage(sight, nowDeg);
+        TelescopeScopeState.ClockDrive = hasClock ? sight.Driven : null;
+    }
+
+    /// <summary>The observer's latitude and sidereal angle, read as the sky renderer reads them.</summary>
+    private (double LatitudeDeg, double SiderealDeg) ReadSky(IClientPlayer player)
+    {
+        var world = api!.World;
+        var calendar = world.Calendar;
+        var pos = player.Entity.Pos;
+        return (
+            LatitudeMapper.MapGameLatitude(pos.Z, calendar.OnGetLatitude is null ? null : z => calendar.OnGetLatitude(z)),
+            CelestialMath.GetVanillaAlignedLocalSiderealAngle(
+                calendar.TotalDays,
+                Math.Max(1, calendar.DaysPerYear),
+                Math.Max(1.0, calendar.HoursPerDay),
+                ObserverLongitude.ForObserver(pos.X, world)));
+    }
+
+    private static bool CanObserve(IClientPlayer player, ITelescopeMount telescope)
     {
         var entity = player.Entity;
         return entity.Alive && entity.MountedOn == null && !entity.Swimming
             && !entity.Controls.TriesToMove && !entity.Controls.Jump
             && player.InventoryManager?.ActiveHotbarSlot?.Empty == true
-            && entity.Pos.Dimension == telescope.Pos.dimension
-            && entity.Pos.SquareDistanceTo(telescope.Pos.X + .5, telescope.Pos.Y + .5, telescope.Pos.Z + .5) <= 9
-            && entity.World.BlockAccessor.GetBlockEntity(telescope.Pos) == telescope;
+            && entity.Pos.Dimension == telescope.MountPos.dimension
+            && entity.Pos.SquareDistanceTo(telescope.MountPos.X + .5, telescope.MountPos.Y + .5, telescope.MountPos.Z + .5) <= 9
+            && entity.World.BlockAccessor.GetBlockEntity(telescope.MountPos) is ITelescopeMount standing
+            && ReferenceEquals(standing, telescope);
     }
 
     private static void Point(IClientPlayer player, float yaw, float pitch)
@@ -99,6 +143,8 @@ public sealed class TelescopeScopeController : IRenderer
         if (args.Button == EnumMouseButton.Right) LeaveMount();
         else if (args.Button == EnumMouseButton.Left) dragging = true;
         else if (args.Button != EnumMouseButton.Middle) return;
+        else if (mount.HasClockDrive && api?.World.Player is { } player)
+            SetDrive(!sight.Driven, ReadSky(player).SiderealDeg);
         args.Handled = true;
     }
 
@@ -122,8 +168,8 @@ public sealed class TelescopeScopeController : IRenderer
         {
             Point(player, returnYaw, returnPitch);
             sight = sight with { Zoom = TelescopeScopeState.ZoomStep };
-            if (sight != originalSight && api.World.BlockAccessor.GetBlockEntity(mount.Pos) == mount)
-                mount.SaveSight(api, sight);
+            if (sight != originalSight && ReferenceEquals(api.World.BlockAccessor.GetBlockEntity(mount.MountPos), mount))
+                MountedSightSync.Send(api, mount, sight);
         }
 
         OnLeaveWorld();

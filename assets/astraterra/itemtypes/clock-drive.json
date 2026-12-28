@@ -1,0 +1,25 @@
+{
+  "code": "clockdrive",
+  "class": "AstraTerra.Items.ItemClockDrive",
+  "maxstacksize": 1,
+  "attributes": { "displaycaseable": true, "shelvable": true },
+  "shape": { "base": "item/clock-drive" },
+  "textures": {
+    "metal": { "base": "game:block/metal/plate/brass" },
+    "dark": { "base": "game:block/metal/plate/blackbronze" },
+    "dial": { "base": "game:block/metal/ingot/silver" }
+  },
+  "creativeinventory": { "general": ["*"], "items": ["*"], "tools": ["*"], "astraterra": ["*"] },
+  "guiTransform": {
+    "translation": { "x": 0, "y": 0, "z": 0 },
+    "rotation": { "x": 158, "y": -65, "z": 0 },
+    "origin": { "x": 0.5, "y": 0.5, "z": 0.5 },
+    "scale": 3
+  },
+  "groundTransform": { "origin": { "x": 0.5, "y": 0.37, "z": 0.5 }, "scale": 3.5 },
+  "tpHandTransform": {
+    "translation": { "x": -0.7, "y": -0.5, "z": -0.5 },
+    "rotation": { "x": 0, "y": 0, "z": 0 },
+    "scale": 0.8
+  }
+}

@@ -11,7 +11,7 @@
     },
     "rackable": true
   },
-  "shape": { "base": "item/brass-telescope" },
+  "shape": { "base": "item/precision-telescope" },
   "behaviors": [
     {
       "name": "GroundStorable",
@@ -28,7 +28,8 @@
   },
   "textures": {
     "glass": { "base": "game:item/resource/ungraded/clearquartz" },
-    "metal": { "base": "game:block/metal/ingot/brass" }
+    "metal": { "base": "game:block/metal/plate/brass" },
+    "dark": { "base": "game:block/metal/plate/blackbronze" }
   },
   "fpHandTransform": {
     "translation": { "x": 0.0468, "y": -0.5, "z": 0 },
@@ -40,13 +41,13 @@
     "translation": { "x": 0, "y": 0, "z": 0 },
     "rotation": { "x": -77, "y": 47, "z": -151 },
     "origin": { "x": 0.5, "y": 0.5, "z": 0.55 },
-    "scale": 2.4
+    "scale": 1.95
   },
   "groundTransform": {
     "translation": { "x": 0, "y": 0, "z": 0 },
     "rotation": { "x": 0, "y": 0, "z": 0 },
     "origin": { "x": 0.5, "y": 0.45, "z": 0.5 },
-    "scale": 3.6
+    "scale": 3.2
   },
   "tpHandTransform": {
     "translation": { "x": -0.4, "y": -0.5, "z": -0.64 },

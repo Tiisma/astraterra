@@ -8,6 +8,7 @@ public sealed class TelescopeScopeAssetTests
     [Theory]
     [InlineData("telescope-scope.png")]
     [InlineData("telescope-scope-precision.png")]
+    [InlineData("telescope-scope-deepsky.png")]
     public void Telescope_Scope_Overlays_Are_Square_Rgba_Pngs(string fileName)
     {
         var path = Path.Combine("assets/astraterra/textures/gui", fileName);

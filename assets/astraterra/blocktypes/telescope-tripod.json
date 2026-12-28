@@ -1,0 +1,26 @@
+{
+  "code": "telescopetripod",
+  "class": "AstraTerra.Blocks.BlockTelescopeTripod",
+  "entityClass": "AstraTerra.Blocks.BlockEntityTelescopeTripod",
+  "behaviors": [{ "name": "Unstable", "properties": { "attachedToFaces": ["down"] } }],
+  "creativeinventory": { "general": ["*"], "tools": ["*"], "astraterra": ["*"] },
+  "shape": { "base": "block/telescope-tripod" },
+  "textures": {
+    "metal": { "base": "game:block/metal/plate/brass" },
+    "dark": { "base": "game:block/metal/plate/blackbronze" },
+    "wood": { "base": "game:block/wood/debarked/walnut" }
+  },
+  "blockmaterial": "Wood",
+  "resistance": 1,
+  "maxStackSize": 1,
+  "lightAbsorption": 0,
+  "faceCullMode": "NeverCull",
+  "sidesolid": { "all": false },
+  "sideopaque": { "all": false },
+  "sideao": { "all": false },
+  "rainPermeable": true,
+  "collisionbox": { "x1": 0.25, "y1": 0, "z1": 0.25, "x2": 0.75, "y2": 0.75, "z2": 0.75 },
+  "selectionbox": { "x1": 0.125, "y1": 0, "z1": 0.125, "x2": 0.875, "y2": 1, "z2": 0.875 },
+  "sounds": { "place": "game:block/ingot", "break": "game:block/ingot", "hit": "game:block/ingot" },
+  "guiTransform": { "rotation": { "x": -15, "y": 135, "z": 0 }, "scale": 1.25 }
+}

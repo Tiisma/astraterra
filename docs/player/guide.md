@@ -14,6 +14,7 @@ Everything below is also written into the Vintage Story handbook. Press **H** an
 - Form a Sky Disc from clay on your first day, mark sunrises and sunsets, and after a year of marks read the length of the year, your latitude, and when the sun will next stand still.
 - Cut one constellation into that same disc.
 - Use a Brass Telescope to zoom, draw constellation lines into a book, inspect saved figures, and remove segments. A Precision Telescope has ten stronger zoom steps.
+- Stand either one on a Telescope Tripod to observe with your hands free.
 - Place a Deep Sky Telescope on the ground and watch the sky drift through a fixed field of view.
 - Use a Sextant to read the altitude of the sun, the moon, a star, a planet, or a comet, and sneak to write that reading down.
 - Lie on your back with **Z** (remappable as **Lie down**) so the sky fills the view.
@@ -137,7 +138,23 @@ The book takes your word for it. If your own entries pin the conclusion to one w
 
 ## Precision Telescope
 
-Same modes as the Brass Telescope, with ten stronger zoom steps.
+Same modes as the Brass Telescope, with ten stronger zoom steps. It is the longer one, with a dark barrel, a wide dew shield and a finder on top.
+
+## Telescope Tripod
+
+Find it in the **AstraTerra** creative tab or craft it in a 3×3 grid.
+
+| Left | Center | Right |
+| --- | --- | --- |
+| | Brass ingot | |
+| | Stick | |
+| Stick | | Stick |
+
+Place it on solid ground. **Right-click with a Brass or Precision Telescope** to stand the telescope on it. The telescope you see on the legs is the one you put there, pointing where it was last aimed.
+
+**Right-click with an empty main hand** to observe. **Left-drag** to aim, **scroll** to zoom, and **right-click again or walk away** to leave. The telescope has the same zoom steps it has in your hand, and the tripod keeps its direction and zoom.
+
+**Sneak and right-click with an empty hand** to take the telescope back. Breaking the tripod drops both. To draw or edit constellations, hold the telescope in your hand.
 
 ## Deep Sky Telescope
 
@@ -151,9 +168,27 @@ Find it in the **AstraTerra** creative tab or craft it in a 3×3 grid.
 
 Place the tripod on solid ground under open sky. Stand within three blocks and **right-click with an empty main hand**. A new mount starts 30° above the horizon in the direction you're facing.
 
-**Left-drag** to aim. Release to hold that bearing and altitude. **Scroll** through twenty zoom steps. Start wide to find a faint patch, center it, then zoom in. The narrowest field spans one-sixth of the Precision Telescope's narrowest field. Aiming slows as you zoom.
+**Left-drag** to aim. Release to hold that bearing and altitude. **Scroll** through twenty-seven zoom steps, up to about 400×. Start wide to find a faint patch, center it, then zoom in. The narrowest field spans about 1/24 of the Precision Telescope's narrowest field, enough for Jupiter to nearly fill the eyepiece. Aiming slows as you zoom.
 
-**Right-click again or walk away** to leave. The tripod keeps its direction and zoom for the next observer. The sky keeps turning, so a target will drift out of view. Use either handheld telescope to draw or edit constellations.
+**Right-click again or walk away** to leave. The tripod keeps its direction and zoom for the next observer. The sky keeps turning, so a target will drift out of view, within a second or two at the last steps.
+
+Use either handheld telescope to draw or edit constellations.
+
+### Clock Drive
+
+A Clock Drive turns the Deep Sky Telescope with the sky, so a star or nebula stays in the eyepiece. Craft one in a 3×3 grid.
+
+| Left | Center | Right |
+| --- | --- | --- |
+| | Plain glass | |
+| Rusty gear | Brass plate | Rusty gear |
+| | Brass ingot | |
+
+**Right-click the telescope with the clock** to fit it to the axle. While observing, **middle-click** to switch it on or off. It starts off, and without a clock the mount is always fixed. You can still drag to a new target while it runs.
+
+The Moon and planets move slowly against the stars, so they need a nudge now and then. The clock runs only while someone is observing, and the telescope remembers whether you left it on.
+
+**Sneak and right-click with an empty hand** to take the clock back. Breaking the telescope drops both.
 
 ## Sky Disc
 

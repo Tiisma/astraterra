@@ -28,7 +28,8 @@
   },
   "textures": {
     "glass": { "base": "game:item/resource/ungraded/clearquartz" },
-    "metal": { "base": "game:block/metal/ingot/brass" }
+    "metal": { "base": "game:block/metal/plate/brass" },
+    "grip": { "base": "game:block/wood/debarked/mahogany" }
   },
   "fpHandTransform": {
     "translation": { "x": 0.0468, "y": -0.5, "z": 0 },

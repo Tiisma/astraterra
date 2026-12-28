@@ -50,7 +50,7 @@ public sealed class AstraTerraModSystem : ModSystem
     private NearBodyLightSource? nearBodyLightSource;
     private double? worldObliquityDeg;
 
-    internal void ObserveThrough(BlockEntityDeepSkyTelescope mount)
+    internal void ObserveThrough(ITelescopeMount mount)
         => telescopeScopeController?.ObserveThrough(mount);
 
     public override void Start(ICoreAPI api)
@@ -58,11 +58,14 @@ public sealed class AstraTerraModSystem : ModSystem
         api.Logger.Event(AstraTerraModMetadata.StartupLogMessage);
         api.RegisterItemClass("AstraTerra.Items.ItemBrassTelescope", typeof(ItemBrassTelescope));
         api.RegisterItemClass("AstraTerra.Items.ItemPrecisionTelescope", typeof(ItemPrecisionTelescope));
+        api.RegisterItemClass("AstraTerra.Items.ItemClockDrive", typeof(ItemClockDrive));
         api.RegisterItemClass("AstraTerra.Items.ItemSextant", typeof(ItemSextant));
         api.RegisterItemClass("AstraTerra.Items.ItemAstrolabe", typeof(ItemAstrolabe));
         api.RegisterItemClass("AstraTerra.Items.ItemSkyDisc", typeof(ItemSkyDisc));
         api.RegisterBlockClass("AstraTerra.Blocks.BlockDeepSkyTelescope", typeof(BlockDeepSkyTelescope));
         api.RegisterBlockEntityClass("AstraTerra.Blocks.BlockEntityDeepSkyTelescope", typeof(BlockEntityDeepSkyTelescope));
+        api.RegisterBlockClass("AstraTerra.Blocks.BlockTelescopeTripod", typeof(BlockTelescopeTripod));
+        api.RegisterBlockEntityClass("AstraTerra.Blocks.BlockEntityTelescopeTripod", typeof(BlockEntityTelescopeTripod));
         api.RegisterBlockClass("AstraTerra.Blocks.BlockSkyDiscWall", typeof(BlockSkyDiscWall));
         api.RegisterBlockEntityClass(
             "AstraTerra.Blocks.BlockEntitySkyDiscWall",

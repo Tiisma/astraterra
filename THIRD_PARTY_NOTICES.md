@@ -2,7 +2,8 @@
 
 ## Spyglass
 
-AstraTerra's Brass Telescope item model is adapted from the Spyglass Vintage Story mod:
+AstraTerra's telescope item definitions and poses are adapted from the Spyglass Vintage Story mod, whose
+model the Brass Telescope used before it was redrawn:
 
 - Repository: https://github.com/fuami/Spyglass
 - Copyright (c) 2021 Fuami

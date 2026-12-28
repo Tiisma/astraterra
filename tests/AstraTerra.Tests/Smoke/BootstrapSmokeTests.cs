@@ -62,6 +62,7 @@ public sealed class BootstrapSmokeTests
         Assert.Contains("AstraTerra startup step: meteor shower catalog loaded", modSystem);
         Assert.Contains("AstraTerra startup step: planet catalog loaded", modSystem);
         Assert.Contains("AstraTerra startup step: telescope zoom patched", modSystem);
+        Assert.Contains("RegisterBlockEntityClass(\"AstraTerra.Blocks.BlockEntityTelescopeTripod\"", modSystem);
         Assert.Contains("AstraTerra startup step: lie-down pose registered", modSystem);
         Assert.Contains("AstraTerra startup step: observation input registered", modSystem);
         Assert.Contains("skyLyingController.Start(api)", modSystem);
@@ -179,8 +180,7 @@ public sealed class BootstrapSmokeTests
 
         Assert.Contains("textures/gui/telescope-scope.png", renderer);
         Assert.Contains("textures/gui/telescope-scope-precision.png", renderer);
-        Assert.Contains("TelescopeScopeState.MaxZoomStep > TelescopeObservationState.MaxZoomStep", renderer);
-        Assert.Contains("Precision Telescope scoped view", renderer);
+        Assert.Contains("textures/gui/telescope-scope-deepsky.png", renderer);
         Assert.DoesNotContain("GetRimTint", renderer);
     }
 
