@@ -2,7 +2,7 @@
 
 ![astraterra](modicon.png)
 
-AstraTerra replaces Vintage Story's night sky with a catalog of 5,044 stars, 50 deep-sky objects, five planets, nine annual meteor showers, and four returning comets. The sky turns with the hour, changes with the season, tilts as you travel north or south, and keeps a local hour that depends on how far east or west you have walked. This preview targets Vintage Story 1.23.0-pre.5. For Vintage Story 1.22.2 through 1.22.8, use AstraTerra 0.15.0.
+AstraTerra replaces Vintage Story's night sky with a catalog of 5,044 stars, 50 deep-sky objects, five planets, nine annual meteor showers, and four returning comets. The sky turns with the hour, changes with the season, tilts as you travel north or south, and keeps a local hour that depends on how far east or west you have walked. AstraTerra 0.16.1 supports Vintage Story 1.22.8 and 1.23.0-pre.5. For Vintage Story 1.22.2 through 1.22.7, use AstraTerra 0.15.0.
 
 The instruments are the actual game. Mark a year of sunrises on a Sky Disc. Measure a light above the horizon with a Sextant, write the reading down, and work out what moved. Draw constellations into a book through a telescope. Cut an astrolabe plate for your latitude and use your own records to plan another observation.
 

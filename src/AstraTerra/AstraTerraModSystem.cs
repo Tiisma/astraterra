@@ -634,9 +634,10 @@ public sealed class AstraTerraModSystem : ModSystem
 
     private void OnMouseWheelMove(MouseWheelEventArgs args)
     {
+        var scrollUp = VintageStoryClientCompatibility.MouseWheelDelta(args) > 0;
         if (TelescopeScopeState.IsScoped)
         {
-            TelescopeScopeState.ScrollZoom(args.DeltaYInt > 0 ? 1 : -1);
+            TelescopeScopeState.ScrollZoom(scrollUp ? 1 : -1);
             args.SetHandled(true);
             return;
         }
@@ -645,7 +646,7 @@ public sealed class AstraTerraModSystem : ModSystem
         if (SextantReadingState.IsSighting)
         {
             SextantReadingState.MoveArm(SextantReadingState.Sight.TurnDrum(
-                args.DeltaYInt > 0 ? 1 : -1,
+                scrollUp ? 1 : -1,
                 SextantReadingState.Optics.DrumStepDeg));
             args.SetHandled(true);
             return;
@@ -654,7 +655,7 @@ public sealed class AstraTerraModSystem : ModSystem
         // An open book is paged through, not zoomed: the wheel turns one plate at a time.
         if (StarPlateState.IsOpen && starPlateRenderer is not null)
         {
-            StarPlateState.TurnPage(args.DeltaYInt > 0 ? -1 : 1, starPlateRenderer.CurrentPageCount());
+            StarPlateState.TurnPage(scrollUp ? -1 : 1, starPlateRenderer.CurrentPageCount());
             args.SetHandled(true);
             return;
         }
@@ -663,7 +664,7 @@ public sealed class AstraTerraModSystem : ModSystem
         // own face so a mark can be brought round to where its owner is looking.
         if (SkyDiscReadingState.IsReading)
         {
-            SkyDiscReadingState.Turn(args.DeltaYInt > 0 ? 1 : -1);
+            SkyDiscReadingState.Turn(scrollUp ? 1 : -1);
             args.SetHandled(true);
             return;
         }
@@ -679,7 +680,7 @@ public sealed class AstraTerraModSystem : ModSystem
             ? hoursPerDay * 7.0
             : 1.0;
         AstrolabeReadingState.AdjustForecastHours(
-            args.DeltaYInt > 0 ? stepHours : -stepHours,
+            scrollUp ? stepHours : -stepHours,
             Math.Max(1, calendar.DaysPerYear) * hoursPerDay);
         args.SetHandled(true);
     }
