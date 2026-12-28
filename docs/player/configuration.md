@@ -56,7 +56,7 @@ why there is a switch. See
 
 | Key | Values | Default | What it does |
 | --- | --- | --- | --- |
-| `ServerSunGlare` | `true`, `false` | `false` | Server only. When `true`, looking at the sun through a hand-held telescope or a sextant dazzles the player: the view whites out, then a dark spot lingers once they look away. A sextant is safe with a tinted shade swung in; a telescope is safe with smoked glass fitted (see below). Sent to every client; there is no client setting. |
+| `ServerSunGlare` | `true`, `false` | `false` | Server only. When `true`, looking at the sun through a hand-held telescope or a sextant dazzles the player: the view whites out, then a dark spot lingers once they look away. Only the Solar Sextant’s sun filter prevents sextant glare. Red, green, and smoked shades still allow glare. For a hand-held telescope, fit smoked glass (see below). Sent to every client; there is no client setting. |
 
 The dazzle follows the sun's altitude (none below 3°, full above 15°), the cloud cover and, on a
 moon world, how much of the sun the giant covers. The mounted deep-sky telescope does not dazzle.

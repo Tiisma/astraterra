@@ -187,7 +187,8 @@ public sealed class AstraTerraModSystem : ModSystem
 
     public override void StartClientSide(ICoreClientAPI api)
     {
-        clientLongitudeAwareSunInstaller = LongitudeAwareSunInstaller.StartClient(api, ApplyServerDefaultCalendarDisplay);
+        config ??= AstraTerraConfigLoader.Load(api);
+        clientLongitudeAwareSunInstaller = LongitudeAwareSunInstaller.StartClient(api, config.ApplyServerCalendarDisplay);
         clientLongitudeAwareSunInstaller.SetWorldTilt(worldObliquityDeg);
         clientNearBodyLightInstaller = NearBodyLightInstaller.StartClient(
             api,
@@ -217,7 +218,6 @@ public sealed class AstraTerraModSystem : ModSystem
         SkyDiscMeshes.Reset();
         SkyLyingState.Reset();
         clientApi = api;
-        config ??= AstraTerraConfigLoader.Load(api);
         skyLyingController = new SkyLyingController();
         skyLyingController.Start(api);
         api.Logger.Event("AstraTerra startup step: lie-down pose registered: hotkey={0}", SkyLyingController.HotkeyCode);
@@ -518,38 +518,6 @@ public sealed class AstraTerraModSystem : ModSystem
         serverLongitudeAwareSunInstaller?.SetWorldTilt(obliquityDeg);
     }
 
-    /// <summary>
-    /// Takes the server's calendar display for this session. A locked one always wins and
-    /// <c>.stars calendar</c> can no longer change it; an unlocked one applies only until the player
-    /// picks a display. Not saved: the file keeps the player's own value.
-    /// </summary>
-    private void ApplyServerDefaultCalendarDisplay(string value, bool locked)
-    {
-        if (config is null || clientApi is null || !CalendarDisplayParser.TryParse(value, out var display))
-        {
-            return;
-        }
-
-        if (locked)
-        {
-            config.SetServerLockedCalendarDisplay(CalendarDisplayParser.ToConfigValue(display));
-            clientApi.Logger.Event(
-                "AstraTerra startup step: server calendar display locked: mode={0}",
-                config.GetServerLockedCalendarDisplay());
-            return;
-        }
-
-        if (config.CalendarDisplayChosen)
-        {
-            return;
-        }
-
-        config.CalendarDisplay = CalendarDisplayParser.ToConfigValue(display);
-        clientApi.Logger.Event(
-            "AstraTerra startup step: server default calendar display applied: mode={0}",
-            config.CalendarDisplay);
-    }
-
     public override void StartServerSide(ICoreServerAPI api)
     {
         config ??= AstraTerraConfigLoader.Load(api);
@@ -591,6 +559,7 @@ public sealed class AstraTerraModSystem : ModSystem
         skyDiscFiringPatch.Stop();
         FoundSkyDisc.Reset();
         clientLongitudeAwareSunInstaller?.Dispose();
+        config?.ApplyServerCalendarDisplay(null, locked: false);
         serverLongitudeAwareSunInstaller?.Dispose();
         clientNearBodyLightInstaller?.Dispose();
         serverNearBodyLightInstaller?.Dispose();

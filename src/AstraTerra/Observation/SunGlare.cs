@@ -134,10 +134,9 @@ public static class SunGlareLight
     }
 
     /// <summary>
-    /// Whether the sextant's shade stops the dazzle. Any tinted glass swung between the mirrors
-    /// does; the clear position does not.
+    /// Only the Solar Sextant's sun filter permits a solar reading and prevents glare.
     /// </summary>
-    public static bool SextantShadeProtects(SextantShade shade) => shade != SextantShade.Clear;
+    public static bool SextantShadeProtects(SextantShade shade) => SextantShades.CanRead(shade, isSun: true);
 }
 
 /// <summary>

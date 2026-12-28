@@ -14,7 +14,7 @@ namespace AstraTerra.Client.Rendering;
 /// <para>
 /// Client only: nothing is sent to the server and nothing is saved. The server only decides whether
 /// the dazzle exists at all (<see cref="SunGlarePolicy"/>). A telescope with smoked glass fitted
-/// (<see cref="SunFilter"/>) and a sextant with a tinted shade swung in are safe. The mounted
+/// (<see cref="SunFilter"/>) and a Solar Sextant with its sun filter engaged prevent glare. The mounted
 /// deep-sky telescope is not covered.
 /// </para>
 /// <para>

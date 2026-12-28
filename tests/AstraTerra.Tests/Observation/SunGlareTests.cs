@@ -171,10 +171,11 @@ public sealed class SunGlareTests
 
     [Theory]
     [InlineData(SextantShade.Clear, false)]
-    [InlineData(SextantShade.Red, true)]
-    [InlineData(SextantShade.Green, true)]
-    [InlineData(SextantShade.Smoke, true)]
-    public void AnyTintedShadeProtectsTheSextantEye(SextantShade shade, bool expected)
+    [InlineData(SextantShade.Red, false)]
+    [InlineData(SextantShade.Green, false)]
+    [InlineData(SextantShade.Smoke, false)]
+    [InlineData(SextantShade.Sun, true)]
+    public void OnlyTheSolarFilterProtectsTheSextantEye(SextantShade shade, bool expected)
     {
         Assert.Equal(expected, SunGlareLight.SextantShadeProtects(shade));
     }

@@ -309,7 +309,7 @@ public sealed class LongitudeAwareSunInstaller : IDisposable
     private bool serverWorldTiltEnabled = true;
     private string? serverDefaultCalendarDisplay;
     private bool serverCalendarDisplayLocked;
-    private Action<string, bool>? onDefaultCalendarDisplay;
+    private Action<string?, bool>? onDefaultCalendarDisplay;
     private bool disposed;
     private bool waitingWarningLogged;
     private long solarRevision;
@@ -326,7 +326,7 @@ public sealed class LongitudeAwareSunInstaller : IDisposable
 
     public static LongitudeAwareSunInstaller StartClient(
         ICoreClientAPI api,
-        Action<string, bool>? onDefaultCalendarDisplay = null)
+        Action<string?, bool>? onDefaultCalendarDisplay = null)
     {
         ArgumentNullException.ThrowIfNull(api);
 
@@ -445,10 +445,7 @@ public sealed class LongitudeAwareSunInstaller : IDisposable
             "AstraTerra startup step: longitude-aware sun server policy received: enabled={0}; generatedWorldTilt={1}",
             packet.Enabled,
             packet.WorldTiltEnabled);
-        if (!string.IsNullOrWhiteSpace(packet.DefaultCalendarDisplay))
-        {
-            onDefaultCalendarDisplay?.Invoke(packet.DefaultCalendarDisplay, packet.DefaultCalendarDisplayLocked);
-        }
+        onDefaultCalendarDisplay?.Invoke(packet.DefaultCalendarDisplay, packet.DefaultCalendarDisplayLocked);
     }
 
     private void OnPlayerNowPlaying(IServerPlayer player)
