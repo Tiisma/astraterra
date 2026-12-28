@@ -182,7 +182,9 @@
 - Confirm the astrolabe's clock line shows the hour, the phase of the day, the sun's angle, and the time to the next sunrise or sunset, and that the hour agrees with the game's own clock.
 - Scroll the forecast forward and confirm the clock line advances with it, and that the phase changes from day to dusk to night at the appropriate hours.
 - Hold the astrolabe with no book and confirm the clock line still shows.
-- Middle click and confirm the astrolabe cycles through only the constellations in the held book.
+- Middle click and confirm the astrolabe cycles through only the constellations in the held book, and that sneak and middle click steps back.
+- Left click repeatedly while holding right click, once facing a block; expected result: the forecast alternates between just risen and just set, and the block is neither hit nor broken.
+- Pick a target that is up and turn all the way round; expected result: the arrow always gives the shorter way, and the ring sits on the figure once it is in view. Below the horizon neither is drawn.
 - Compare frame times while holding the planner open with the full 88-constellation `Star Catalog`
   and an empty book in the same scene. Repeat after a full game restart for each build being
   compared; record frame-time distributions before claiming a performance improvement.

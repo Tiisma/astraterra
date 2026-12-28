@@ -41,6 +41,44 @@ public sealed class AstrolabeServiceTests
         Assert.Empty(targets);
     }
 
+    [Theory]
+    [InlineData(45)]
+    [InlineData(-35)]
+    [InlineData(0)]
+    public void Jumping_Alternates_Between_Just_Risen_And_Just_Set(double latitude)
+    {
+        var target = Target("Orion", 85, 5);
+        var days = 3.3;
+        bool? wasUp = null;
+
+        for (var jump = 0; jump < 6; jump++)
+        {
+            var hours = AstrolabeService.HoursUntilNextEvent(target, latitude, days, 120, 24, 0);
+            Assert.NotNull(hours);
+            Assert.InRange(hours.Value, 0.07, 24.0);
+            days += hours.Value / 24;
+
+            var altitude = AstrolabeService.Read(target, latitude, days, 120, 24, 0).AltitudeDeg;
+            Assert.InRange(Math.Abs(altitude), 0.01, 0.5);
+            Assert.NotEqual(wasUp, altitude > 0);
+            wasUp = altitude > 0;
+        }
+    }
+
+    [Fact]
+    public void Jumping_Goes_To_The_Highest_Point_Of_What_Never_Sets_And_Nowhere_For_What_Never_Rises()
+    {
+        var circling = Target("Pole", 85, 80);
+        var first = AstrolabeService.HoursUntilNextEvent(circling, 60, 3.3, 120, 24, 0)!.Value;
+        var second = AstrolabeService.HoursUntilNextEvent(circling, 60, 3.3 + (first / 24), 120, 24, 0)!.Value;
+
+        Assert.Equal(
+            AstrolabeMotionState.Culminating,
+            AstrolabeService.Read(circling, 60, 3.3 + (first / 24), 120, 24, 0).MotionState);
+        Assert.InRange(second, 23.0, 24.0);
+        Assert.Null(AstrolabeService.HoursUntilNextEvent(Target("Hidden", 85, -80), 60, 3.3, 120, 24, 0));
+    }
+
     [Fact]
     public void Read_Reports_Culmination_At_The_Meridian()
     {

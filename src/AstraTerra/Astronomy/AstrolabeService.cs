@@ -96,6 +96,10 @@ public static class AstrolabeService
     private const double MotionSampleHours = 0.05;
     private const double CulminationWindowHours = 0.5;
 
+    /// <summary>See <see cref="HoursUntilNextEvent"/>. The search has to start later than an answer lands.</summary>
+    private const double EventSearchDelayHours = 0.05;
+    private const double EventLandingHours = 0.02;
+
     /// <summary>Re-solves of the transit against the ephemeris. See <see cref="SolveHoursUntil"/>.</summary>
     private const int TransitSolvePasses = 4;
 
@@ -281,6 +285,43 @@ public static class AstrolabeService
             90.0 - Math.Abs(latitudeDeg - transitDeclinationDeg),
             hoursUntilRise,
             hoursUntilSet);
+    }
+
+    /// <summary>
+    /// Hours until just after the target next rises or sets, or null when it never comes up. One that
+    /// never sets has neither to wait for, so it answers with the next time it stands highest.
+    /// </summary>
+    /// <remarks>
+    /// The answer lands a moment past the event, so the reading there already says which side of the
+    /// horizon the target is on, and the search starts a little later still. Asking again from the
+    /// answer therefore gives the following event rather than the same one.
+    /// </remarks>
+    public static double? HoursUntilNextEvent(
+        AstrolabeTarget target,
+        double latitudeDeg,
+        double totalDays,
+        int daysPerYear,
+        double hoursPerDay,
+        double longitudeDeg)
+    {
+        var reading = Read(
+            target,
+            latitudeDeg,
+            totalDays + (EventSearchDelayHours / hoursPerDay),
+            daysPerYear,
+            hoursPerDay,
+            longitudeDeg);
+        double? next = reading.HorizonClass switch
+        {
+            AstrolabeHorizonClass.NeverRises => null,
+            AstrolabeHorizonClass.Circumpolar => reading.HoursUntilTransit,
+            _ => (reading.HoursUntilRise, reading.HoursUntilSet) switch
+            {
+                ({ } rise, { } set) => Math.Min(rise, set),
+                var (rise, set) => rise ?? set
+            }
+        };
+        return next + EventSearchDelayHours + EventLandingHours;
     }
 
     /// <summary>

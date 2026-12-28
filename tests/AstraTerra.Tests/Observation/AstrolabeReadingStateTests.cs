@@ -36,4 +36,28 @@ public sealed class AstrolabeReadingStateTests
         Assert.False(AstrolabeReadingState.IsReading);
         Assert.Equal(0, AstrolabeReadingState.ForecastHours);
     }
+
+    [Fact]
+    public void Stepping_Back_Wraps_And_Undoes_Stepping_Forward()
+    {
+        AstrolabeReadingState.Reset();
+
+        AstrolabeReadingState.CycleTarget(3, -1);
+        Assert.Equal(2, AstrolabeReadingState.SelectedTargetIndex);
+        AstrolabeReadingState.CycleTarget(3);
+        Assert.Equal(0, AstrolabeReadingState.SelectedTargetIndex);
+        AstrolabeReadingState.CycleTarget(0, -1);
+        Assert.Equal(0, AstrolabeReadingState.SelectedTargetIndex);
+    }
+
+    [Fact]
+    public void A_Jump_Past_The_Limit_Leaves_The_Forecast_Alone()
+    {
+        AstrolabeReadingState.Reset();
+
+        Assert.True(AstrolabeReadingState.JumpForecast(60, 100));
+        Assert.False(AstrolabeReadingState.JumpForecast(60, 100));
+        Assert.Equal(60, AstrolabeReadingState.ForecastHours);
+        AstrolabeReadingState.Reset();
+    }
 }

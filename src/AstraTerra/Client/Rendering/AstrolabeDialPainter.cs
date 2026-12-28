@@ -350,4 +350,32 @@ public static class AstrolabeDialPainter
 
     private static void SetSourceColor(this Context context, Color color)
         => context.SetSourceRGBA(color.R, color.G, color.B, color.A);
+
+    /// <summary>A brass pointer, straight up in its own square so it can be turned to any bearing.</summary>
+    public static void PaintSkyArrow(Context context, int size)
+    {
+        context.MoveTo(size * 0.50, size * 0.08);
+        context.LineTo(size * 0.86, size * 0.84);
+        context.LineTo(size * 0.50, size * 0.66);
+        context.LineTo(size * 0.14, size * 0.84);
+        context.ClosePath();
+        context.LineJoin = LineJoin.Round;
+        context.SetSourceColor(BrassLight);
+        context.FillPreserve();
+        context.SetSourceColor(BrassDark);
+        context.LineWidth = size * 0.06;
+        context.Stroke();
+    }
+
+    /// <summary>An open ring, so the star it is on stays visible through it.</summary>
+    public static void PaintSkyRing(Context context, int size)
+    {
+        foreach (var (colour, width) in new[] { (BrassDark, 0.11), (BrassLight, 0.055) })
+        {
+            context.Arc(size / 2.0, size / 2.0, size * 0.4, 0, Math.PI * 2.0);
+            context.SetSourceColor(colour);
+            context.LineWidth = size * width;
+            context.Stroke();
+        }
+    }
 }

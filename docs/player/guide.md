@@ -294,12 +294,15 @@ Recover a vanilla astrolabe from ruins, then combine it with a brass plate.
 
 Hold it in your main hand and a written constellation book in your off-hand, then hold right click to raise the dial. The clock, the plate and the sun still show if you hold no book.
 
-- Middle click selects the next target: each constellation in the book, then the wanderers that book has picked out, then the comets.
+- Middle click selects the next target: each constellation in the book, then the wanderers that book has picked out, then the comets. Sneak and middle click goes back one.
+- Left click jumps to the next time the target rises or sets. A target that never sets jumps to its highest point, and an absent comet to its return.
 - Scroll forecasts an hour at a time.
 - Sneak and scroll forecasts seven days at a time.
 - Sneak and hold right click cuts or recuts the plate for where you are now.
 
 Under the dial, for the selected target, it gives the compass direction, the angle above the horizon, whether it is rising or sinking, and what it does next: when it rises or sets, and when it stands highest and how high. A target that never sets, or never rises where the plate was cut, says so.
+
+**Finding it in the sky.** While the target is above the horizon, an arrow near the middle of the view shows which way to turn, and a ring marks the spot once it is on screen. Both follow the forecast: jump to a rising and they show where on the horizon to watch. Like everything else they answer for the latitude the plate was cut at, so on a plate you have carried too far they point to the wrong place.
 
 ### Reading the dial
 

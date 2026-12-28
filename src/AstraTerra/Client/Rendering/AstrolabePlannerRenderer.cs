@@ -17,7 +17,8 @@ public sealed class AstrolabePlannerRenderer : IRenderer
     /// <summary>Kept clear for the hotbar and status bars, which the game draws over anything there.</summary>
     private const double HotbarReserve = 120.0;
 
-    private const string ReadingHelp = "Middle click: next target   Scroll: 1 hour   Sneak + scroll: 7 days";
+    private const string TargetHelp = "Middle click: next target   Sneak + middle click: previous";
+    private const string TimeHelp = "Left click: next rise or set   Scroll: 1 hour   Sneak + scroll: 7 days";
     private const string RecutHelp = "Sneak + hold right click: recut the plate";
 
     /// <summary>How far the player must travel before the sky clock is worth recomputing.</summary>
@@ -54,6 +55,7 @@ public sealed class AstrolabePlannerRenderer : IRenderer
     private int planetTargetsDaysPerYear;
     private double planetTargetsHoursPerDay;
     private readonly AstrolabeDialRenderer dial;
+    private readonly AstrolabeSkyArrowRenderer skyArrow;
     private readonly List<(TextLine Line, LoadedTexture Texture)> lines = [];
     private string? cachedClockLine;
     private long cachedClockMinute;
@@ -71,6 +73,7 @@ public sealed class AstrolabePlannerRenderer : IRenderer
     {
         this.api = api;
         dial = new AstrolabeDialRenderer(api);
+        skyArrow = new AstrolabeSkyArrowRenderer(api);
         this.catalog = catalog;
         this.bookClient = bookClient;
         this.planetCatalog = planetCatalog;
@@ -112,18 +115,43 @@ public sealed class AstrolabePlannerRenderer : IRenderer
 
     public void OnMouseDown(MouseEvent args)
     {
-        if (!IsReadingAstrolabe() || args.Button != EnumMouseButton.Middle)
+        if (!IsReadingAstrolabe() || AstrolabeCalibrationState.IsCalibrating)
         {
             return;
         }
 
-        AstrolabeReadingState.CycleTarget(GetCurrentTargets().Count);
+        switch (args.Button)
+        {
+            case EnumMouseButton.Middle:
+                AstrolabeReadingState.CycleTarget(
+                    GetCurrentTargets().Count,
+                    api.World.Player.Entity.Controls.Sneak ? -1 : 1);
+                break;
+            case EnumMouseButton.Left:
+                JumpToNextEvent();
+                break;
+            default:
+                return;
+        }
+
+        // Handled either way, so a click meant for the instrument never swings it at a block.
         args.Handled = true;
     }
 
     public void OnRenderFrame(float deltaTime, EnumRenderStage stage)
     {
-        if (stage != EnumRenderStage.Ortho || renderingDisabledAfterFailure || !IsReadingAstrolabe())
+        if (renderingDisabledAfterFailure || !IsReadingAstrolabe())
+        {
+            return;
+        }
+
+        if (stage == EnumRenderStage.Opaque)
+        {
+            skyArrow.CaptureCamera();
+            return;
+        }
+
+        if (stage != EnumRenderStage.Ortho)
         {
             return;
         }
@@ -143,6 +171,7 @@ public sealed class AstrolabePlannerRenderer : IRenderer
     {
         portraitTexture?.Dispose();
         dial.Dispose();
+        skyArrow.Dispose();
         ReleaseLines();
     }
 
@@ -229,7 +258,8 @@ public sealed class AstrolabePlannerRenderer : IRenderer
             new TextLine(ReadSkyClockLine(forecastTotalDays), 16),
             new TextLine(AstrolabeCalibrationPolicy.DescribePlate(latitude, ObserverLatitude()), 15),
             new TextLine(reading.Target.Provenance, 14),
-            new TextLine(ReadingHelp, 14),
+            new TextLine(TargetHelp, 14),
+            new TextLine(TimeHelp, 14),
             new TextLine(RecutHelp, 14));
         dial.Render(
             layout,
@@ -243,6 +273,45 @@ public sealed class AstrolabePlannerRenderer : IRenderer
                 longitude));
         RenderLines(layout);
         RenderPortrait(portrait, layout);
+
+        // Answered from the plate like everything else here, so a plate carried too far points wrong.
+        if (awayComet is null && reading.AltitudeDeg >= 0)
+        {
+            skyArrow.Render(reading.AzimuthDeg, reading.AltitudeDeg);
+        }
+    }
+
+    /// <summary>
+    /// Winds the forecast to the next time the target crosses the horizon, or to an absent comet's return.
+    /// </summary>
+    private void JumpToNextEvent()
+    {
+        var plate = AstrolabeCalibrationStore.ReadLatitude(
+            api.World.Player.InventoryManager?.ActiveHotbarSlot?.Itemstack);
+        var targets = GetCurrentTargets();
+        if (plate is null || targets.Count == 0)
+        {
+            return;
+        }
+
+        var calendar = api.World.Calendar;
+        var hoursPerDay = Math.Max(1.0, calendar.HoursPerDay);
+        var daysPerYear = Math.Max(1, calendar.DaysPerYear);
+        var forecastTotalDays = calendar.TotalDays + (AstrolabeReadingState.ForecastHours / hoursPerDay);
+        var target = targets[AstrolabeReadingState.NormalizeTargetIndex(targets.Count)];
+        var hours = DaysUntilReturn(target, forecastTotalDays, daysPerYear) is { } days
+            ? days * hoursPerDay
+            : AstrolabeService.HoursUntilNextEvent(
+                target,
+                plate.Value,
+                forecastTotalDays,
+                daysPerYear,
+                hoursPerDay,
+                ObserverLongitude.ForObserver(api.World.Player.Entity.Pos.X, api.World));
+        if (hours is { } ahead)
+        {
+            AstrolabeReadingState.JumpForecast(ahead, daysPerYear * hoursPerDay);
+        }
     }
 
     /// <summary>The plate and the sun, for when there is nothing to point at. They need no book.</summary>
@@ -541,6 +610,12 @@ public sealed class AstrolabePlannerRenderer : IRenderer
     /// player reaches other dates: scroll far enough ahead and this line gives way to a real reading.
     /// </remarks>
     private string? FormatAwayComet(AstrolabeTarget target, double forecastTotalDays, int daysPerYear)
+        => DaysUntilReturn(target, forecastTotalDays, daysPerYear) is { } days
+            ? $"Away, returns in {FormatReturn(days, daysPerYear)}"
+            : null;
+
+    /// <summary>Null for a comet that is here, and for anything that is not a comet.</summary>
+    private double? DaysUntilReturn(AstrolabeTarget target, double forecastTotalDays, int daysPerYear)
     {
         if (target.Kind != AstrolabeTargetKind.Comet
             || !cometsById.TryGetValue(target.SourceId, out var comet))
@@ -549,7 +624,7 @@ public sealed class AstrolabePlannerRenderer : IRenderer
         }
 
         var days = CometApparitionSchedule.DaysUntilVisible(comet, forecastTotalDays, daysPerYear);
-        return days <= 0 ? null : $"Away, returns in {FormatReturn(days, daysPerYear)}";
+        return days <= 0 ? null : days;
     }
 
     /// <summary>
