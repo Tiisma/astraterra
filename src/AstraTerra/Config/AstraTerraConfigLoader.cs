@@ -71,6 +71,24 @@ public static class AstraTerraConfigLoader
         }
 
         config.CalendarDisplay = CalendarDisplayParser.ToConfigValue(calendarDisplay);
+        if (!string.IsNullOrWhiteSpace(config.ServerDefaultCalendarDisplay))
+        {
+            if (CalendarDisplayParser.TryParse(config.ServerDefaultCalendarDisplay, out var serverDefault))
+            {
+                config.ServerDefaultCalendarDisplay = CalendarDisplayParser.ToConfigValue(serverDefault);
+            }
+            else
+            {
+                api.Logger.Warning(
+                    "AstraTerra config has unknown server default calendar display '{0}'; clients keep their own.",
+                    config.ServerDefaultCalendarDisplay);
+                config.ServerDefaultCalendarDisplay = string.Empty;
+            }
+        }
+        else
+        {
+            config.ServerDefaultCalendarDisplay = string.Empty;
+        }
         if (!DisplayedClockTimeParser.TryParse(config.DisplayedClockTime, out var displayedClockTime))
         {
             api.Logger.Warning(

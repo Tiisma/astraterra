@@ -52,4 +52,27 @@ public sealed class CalendarDisplayTests
         Assert.Equal(expected, CalendarDisplayParser.ToConfigValue(display));
         Assert.Equal(display, CalendarDisplayParser.ParseOrDefault(expected));
     }
+
+    [Fact]
+    public void A_Default_Server_Leaves_Every_Client_On_Its_Own_Calendar_Display()
+    {
+        var config = new AstraTerraConfig();
+
+        Assert.Equal(string.Empty, config.ServerDefaultCalendarDisplay);
+        Assert.False(config.ServerLocksCalendarDisplay);
+        Assert.Null(config.GetServerLockedCalendarDisplay());
+    }
+
+    [Fact]
+    public void A_Server_Lock_Overrides_The_Players_Own_Calendar_Choice_For_The_Session()
+    {
+        var config = new AstraTerraConfig { CalendarDisplay = "full", CalendarDisplayChosen = true };
+
+        config.SetServerLockedCalendarDisplay("none");
+        Assert.Equal(CalendarDisplay.None, config.GetCalendarDisplay());
+        Assert.Equal("full", config.CalendarDisplay);
+
+        config.SetServerLockedCalendarDisplay(null);
+        Assert.Equal(CalendarDisplay.Full, config.GetCalendarDisplay());
+    }
 }

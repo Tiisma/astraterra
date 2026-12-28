@@ -187,7 +187,7 @@ public sealed class AstraTerraModSystem : ModSystem
 
     public override void StartClientSide(ICoreClientAPI api)
     {
-        clientLongitudeAwareSunInstaller = LongitudeAwareSunInstaller.StartClient(api);
+        clientLongitudeAwareSunInstaller = LongitudeAwareSunInstaller.StartClient(api, ApplyServerDefaultCalendarDisplay);
         clientLongitudeAwareSunInstaller.SetWorldTilt(worldObliquityDeg);
         clientNearBodyLightInstaller = NearBodyLightInstaller.StartClient(
             api,
@@ -506,13 +506,47 @@ public sealed class AstraTerraModSystem : ModSystem
         serverLongitudeAwareSunInstaller?.SetWorldTilt(obliquityDeg);
     }
 
+    /// <summary>
+    /// Takes the server's calendar display for this session. A locked one always wins and
+    /// <c>.stars calendar</c> can no longer change it; an unlocked one applies only until the player
+    /// picks a display. Not saved: the file keeps the player's own value.
+    /// </summary>
+    private void ApplyServerDefaultCalendarDisplay(string value, bool locked)
+    {
+        if (config is null || clientApi is null || !CalendarDisplayParser.TryParse(value, out var display))
+        {
+            return;
+        }
+
+        if (locked)
+        {
+            config.SetServerLockedCalendarDisplay(CalendarDisplayParser.ToConfigValue(display));
+            clientApi.Logger.Event(
+                "AstraTerra startup step: server calendar display locked: mode={0}",
+                config.GetServerLockedCalendarDisplay());
+            return;
+        }
+
+        if (config.CalendarDisplayChosen)
+        {
+            return;
+        }
+
+        config.CalendarDisplay = CalendarDisplayParser.ToConfigValue(display);
+        clientApi.Logger.Event(
+            "AstraTerra startup step: server default calendar display applied: mode={0}",
+            config.CalendarDisplay);
+    }
+
     public override void StartServerSide(ICoreServerAPI api)
     {
         config ??= AstraTerraConfigLoader.Load(api);
         serverLongitudeAwareSunInstaller = LongitudeAwareSunInstaller.StartServer(
             api,
             config.LongitudeAwareSun,
-            config.GeneratedWorldTilt);
+            config.GeneratedWorldTilt,
+            config.ServerDefaultCalendarDisplay,
+            config.ServerLocksCalendarDisplay);
         serverLongitudeAwareSunInstaller.SetWorldTilt(worldObliquityDeg);
         serverNearBodyLightInstaller = NearBodyLightInstaller.StartServer(
             api,

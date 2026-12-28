@@ -23,6 +23,20 @@ public sealed class LongitudeAwareSunConfigPacket
     /// </remarks>
     [ProtoMember(2)]
     public bool WorldTiltEnabled = true;
+
+    /// <summary>
+    /// The calendar display a client uses until its player picks one, or null to leave clients alone.
+    /// </summary>
+    /// <remarks>
+    /// Carried here because this is the one packet a server already sends every client when they
+    /// join. A client that does not know the field ignores it.
+    /// </remarks>
+    [ProtoMember(3)]
+    public string? DefaultCalendarDisplay;
+
+    /// <summary>Whether the client must keep <see cref="DefaultCalendarDisplay"/> whatever its player asks.</summary>
+    [ProtoMember(4)]
+    public bool DefaultCalendarDisplayLocked;
 }
 
 public enum SunDelegateUpdateKind
@@ -284,6 +298,9 @@ public sealed class LongitudeAwareSunInstaller : IDisposable
     private IServerNetworkChannel? serverChannel;
     private bool serverEnabled;
     private bool serverWorldTiltEnabled = true;
+    private string? serverDefaultCalendarDisplay;
+    private bool serverCalendarDisplayLocked;
+    private Action<string, bool>? onDefaultCalendarDisplay;
     private bool disposed;
     private bool waitingWarningLogged;
     private long solarRevision;
@@ -298,13 +315,16 @@ public sealed class LongitudeAwareSunInstaller : IDisposable
             z => api.World?.Calendar?.OnGetLatitude?.Invoke(z) ?? 0.0);
     }
 
-    public static LongitudeAwareSunInstaller StartClient(ICoreClientAPI api)
+    public static LongitudeAwareSunInstaller StartClient(
+        ICoreClientAPI api,
+        Action<string, bool>? onDefaultCalendarDisplay = null)
     {
         ArgumentNullException.ThrowIfNull(api);
 
         var installer = new LongitudeAwareSunInstaller(api)
         {
-            clientApi = api
+            clientApi = api,
+            onDefaultCalendarDisplay = onDefaultCalendarDisplay
         };
 
         api.Network.RegisterChannel(ChannelName)
@@ -320,7 +340,9 @@ public sealed class LongitudeAwareSunInstaller : IDisposable
     public static LongitudeAwareSunInstaller StartServer(
         ICoreServerAPI api,
         bool enabled,
-        bool worldTiltEnabled = true)
+        bool worldTiltEnabled = true,
+        string? defaultCalendarDisplay = null,
+        bool calendarDisplayLocked = false)
     {
         ArgumentNullException.ThrowIfNull(api);
 
@@ -328,7 +350,9 @@ public sealed class LongitudeAwareSunInstaller : IDisposable
         {
             serverApi = api,
             serverEnabled = enabled,
-            serverWorldTiltEnabled = worldTiltEnabled
+            serverWorldTiltEnabled = worldTiltEnabled,
+            serverDefaultCalendarDisplay = string.IsNullOrWhiteSpace(defaultCalendarDisplay) ? null : defaultCalendarDisplay,
+            serverCalendarDisplayLocked = calendarDisplayLocked && !string.IsNullOrWhiteSpace(defaultCalendarDisplay)
         };
 
         installer.serverChannel = api.Network.RegisterChannel(ChannelName)
@@ -407,6 +431,10 @@ public sealed class LongitudeAwareSunInstaller : IDisposable
             "AstraTerra startup step: longitude-aware sun server policy received: enabled={0}; generatedWorldTilt={1}",
             packet.Enabled,
             packet.WorldTiltEnabled);
+        if (!string.IsNullOrWhiteSpace(packet.DefaultCalendarDisplay))
+        {
+            onDefaultCalendarDisplay?.Invoke(packet.DefaultCalendarDisplay, packet.DefaultCalendarDisplayLocked);
+        }
     }
 
     private void OnPlayerNowPlaying(IServerPlayer player)
@@ -415,7 +443,9 @@ public sealed class LongitudeAwareSunInstaller : IDisposable
             new LongitudeAwareSunConfigPacket
             {
                 Enabled = serverEnabled,
-                WorldTiltEnabled = serverWorldTiltEnabled
+                WorldTiltEnabled = serverWorldTiltEnabled,
+                DefaultCalendarDisplay = serverDefaultCalendarDisplay,
+                DefaultCalendarDisplayLocked = serverCalendarDisplayLocked
             },
             player);
     }

@@ -513,7 +513,13 @@ public sealed class StarsClientCommands
             return "Usage: .stars calendar full|clock|none";
         }
 
+        if (config.GetServerLockedCalendarDisplay() is not null)
+        {
+            return "This server decides how much of the calendar is shown.";
+        }
+
         config.CalendarDisplay = CalendarDisplayParser.ToConfigValue(display);
+        config.CalendarDisplayChosen = true;
         AstraTerraConfigLoader.Store(api, config);
         api.Logger.Notification("AstraTerra vanilla calendar display changed: mode={0}", config.CalendarDisplay);
 
