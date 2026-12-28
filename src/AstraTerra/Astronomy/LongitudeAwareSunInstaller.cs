@@ -1,3 +1,4 @@
+using AstraTerra.Observation;
 using ProtoBuf;
 using Vintagestory.API.Client;
 using Vintagestory.API.Common;
@@ -10,6 +11,13 @@ public sealed class LongitudeAwareSunConfigPacket
 {
     [ProtoMember(1)]
     public bool Enabled;
+
+    /// <summary>
+    /// Whether looking at the sun through an instrument dazzles. False from a server that does not
+    /// know the field, so an older server never dazzles anyone.
+    /// </summary>
+    [ProtoMember(5)]
+    public bool SunGlareEnabled;
 
     /// <summary>
     /// Whether this server lets a generated world run on its own axial tilt rather than Earth's.
@@ -297,6 +305,7 @@ public sealed class LongitudeAwareSunInstaller : IDisposable
     private ICoreServerAPI? serverApi;
     private IServerNetworkChannel? serverChannel;
     private bool serverEnabled;
+    private bool serverSunGlareEnabled;
     private bool serverWorldTiltEnabled = true;
     private string? serverDefaultCalendarDisplay;
     private bool serverCalendarDisplayLocked;
@@ -382,6 +391,9 @@ public sealed class LongitudeAwareSunInstaller : IDisposable
     /// <summary>The current calendar delegate, including a replacement by another mod.</summary>
     public object? CurrentSolarDelegate => CurrentDelegate();
 
+    /// <summary>Sets the server policy sent to each joining player. Defaults to off.</summary>
+    public void SetSunGlare(bool enabled) => serverSunGlareEnabled = enabled;
+
     /// <summary>
     /// Hands this side the world's axial tilt in degrees, or null to keep Earth's. A generated moon
     /// world's tilt is its parent giant's; every other world passes null.
@@ -427,6 +439,8 @@ public sealed class LongitudeAwareSunInstaller : IDisposable
 
         System.Threading.Interlocked.Increment(ref solarRevision);
         Apply(controller.Configure(packet.Enabled, CurrentDelegate(), packet.WorldTiltEnabled));
+        SunGlarePolicy.ServerEnabled = packet.SunGlareEnabled;
+        api.Logger.Event("AstraTerra startup step: sun glare policy received: enabled={0}", packet.SunGlareEnabled);
         api.Logger.Event(
             "AstraTerra startup step: longitude-aware sun server policy received: enabled={0}; generatedWorldTilt={1}",
             packet.Enabled,
@@ -442,6 +456,7 @@ public sealed class LongitudeAwareSunInstaller : IDisposable
         serverChannel?.SendPacket(
             new LongitudeAwareSunConfigPacket
             {
+                SunGlareEnabled = serverSunGlareEnabled,
                 Enabled = serverEnabled,
                 WorldTiltEnabled = serverWorldTiltEnabled,
                 DefaultCalendarDisplay = serverDefaultCalendarDisplay,

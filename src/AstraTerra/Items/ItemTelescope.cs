@@ -1,6 +1,8 @@
+using System.Text;
 using AstraTerra.Client.Observation;
 using AstraTerra.Observation;
 using Vintagestory.API.Common;
+using Vintagestory.API.Config;
 
 namespace AstraTerra.Items;
 
@@ -64,5 +66,29 @@ public abstract class ItemTelescope : Item
             TelescopeScopeState.End();
         }
         return true;
+    }
+
+    public override bool MatchesForCrafting(ItemStack inputStack, IRecipeBase recipe, IRecipeIngredient ingredient)
+        => SunFilter.MatchesForCrafting(inputStack, recipe) && base.MatchesForCrafting(inputStack, recipe, ingredient);
+
+    public override void OnConsumedByCrafting(
+        ItemSlot[] allInputSlots,
+        ItemSlot stackInSlot,
+        IRecipeBase recipe,
+        IRecipeIngredient fromIngredient,
+        IPlayer byPlayer,
+        int quantity)
+    {
+        SunFilter.OnConsumedByCrafting(stackInSlot, recipe);
+        base.OnConsumedByCrafting(allInputSlots, stackInSlot, recipe, fromIngredient, byPlayer, quantity);
+    }
+
+    public override void GetHeldItemInfo(ItemSlot inSlot, StringBuilder dsc, IWorldAccessor world, bool withDebugInfo)
+    {
+        base.GetHeldItemInfo(inSlot, dsc, world, withDebugInfo);
+        if (SunFilter.IsFitted(inSlot?.Itemstack))
+        {
+            dsc.AppendLine(Lang.Get("astraterra:sunfilter-fitted"));
+        }
     }
 }

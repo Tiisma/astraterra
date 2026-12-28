@@ -52,6 +52,22 @@ and other players on the same server keeping different hours from you. That is t
 why there is a switch. See
 [Longitude and the local hour](guide.md#longitude-and-the-local-hour).
 
+## Looking at the sun
+
+| Key | Values | Default | What it does |
+| --- | --- | --- | --- |
+| `ServerSunGlare` | `true`, `false` | `false` | Server only. When `true`, looking at the sun through a hand-held telescope or a sextant dazzles the player: the view whites out, then a dark spot lingers once they look away. A sextant is safe with a tinted shade swung in; a telescope is safe with smoked glass fitted (see below). Sent to every client; there is no client setting. |
+
+The dazzle follows the sun's altitude (none below 3°, full above 15°), the cloud cover and, on a
+moon world, how much of the sun the giant covers. The mounted deep-sky telescope does not dazzle.
+
+AstraTerra ships no smoked glass for telescopes. Another mod can add it with grid recipes that
+carry `"attributes": { "astraterraSunFilter": "attach" }` (glass and telescope in, the telescope
+out with `copyAttributesFrom` and `"astraterra:sunfilter": true` in its output attributes) or
+`"remove"` (the telescope kept in the grid as a tool, the glass out). A telescope only accepts the
+recipe that suits it, and loses the flag when the glass is taken off. Smoked glass darkens the
+telescope's view whether or not the dazzle is on.
+
 ## Testing
 
 | Key | Values | Default | What it does |
