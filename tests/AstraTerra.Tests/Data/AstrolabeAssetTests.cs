@@ -96,6 +96,9 @@ public sealed class AstrolabeAssetTests
         Assert.Equal("game:ingot-brass", root.GetProperty("ingredient").GetProperty("code").GetString());
         Assert.Equal("astraterra:astrolabe-plate", root.GetProperty("output").GetProperty("code").GetString());
         Assert.NotEqual("plate", root.GetProperty("name").GetString());
+
+        // 1.23 asks for one on every smithing recipe, unique and never changed once released.
+        Assert.Equal("astraterra-astrolabe-plate", root.GetProperty("code").GetString());
         Assert.Single(layer.Select(row => row.Length).Distinct());
         Assert.InRange(layer.Sum(row => row.Count(voxel => voxel == '#')), 1, 42);
     }
