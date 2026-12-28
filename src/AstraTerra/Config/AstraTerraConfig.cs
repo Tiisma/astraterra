@@ -47,15 +47,30 @@ public sealed class AstraTerraConfig
     /// </summary>
     public bool ServerLocksCalendarDisplay { get; set; }
 
-    // Client only, never saved (a private field is not written to the file): the display the
-    // server has locked for this session, if any.
-    private string? serverLockedCalendarDisplay;
+    // Session state stays private so saving another setting cannot persist a server override.
+    private CalendarDisplay? sessionCalendarDisplay;
+    private bool calendarDisplayLocked;
 
-    /// <summary>The display the server has locked for this session, or null.</summary>
-    public string? GetServerLockedCalendarDisplay() => serverLockedCalendarDisplay;
+    public void ApplyServerCalendarDisplay(string? value, bool locked)
+    {
+        sessionCalendarDisplay = CalendarDisplayParser.TryParse(value, out var display) && (locked || !CalendarDisplayChosen)
+            ? display
+            : null;
+        calendarDisplayLocked = locked && sessionCalendarDisplay.HasValue;
+    }
 
-    /// <summary>Locks the calendar display for this session; null lifts the lock.</summary>
-    public void SetServerLockedCalendarDisplay(string? value) => serverLockedCalendarDisplay = value;
+    public bool TryChooseCalendarDisplay(CalendarDisplay display)
+    {
+        if (calendarDisplayLocked)
+        {
+            return false;
+        }
+
+        sessionCalendarDisplay = null;
+        CalendarDisplay = CalendarDisplayParser.ToConfigValue(display);
+        CalendarDisplayChosen = true;
+        return true;
+    }
 
     /// <summary>
     /// When false, vanilla's sun ignores longitude and the whole world shares one time zone.
@@ -142,9 +157,7 @@ public sealed class AstraTerraConfig
         => MoonArtStyleParser.ParseOrDefault(MoonArt);
 
     public CalendarDisplay GetCalendarDisplay()
-        => CalendarDisplayParser.TryParse(serverLockedCalendarDisplay, out var locked)
-            ? locked
-            : CalendarDisplayParser.ParseOrDefault(CalendarDisplay);
+        => sessionCalendarDisplay ?? CalendarDisplayParser.ParseOrDefault(CalendarDisplay);
 
     public DisplayedClockTime GetDisplayedClockTime()
         => DisplayedClockTimeParser.ParseOrDefault(DisplayedClockTime);
