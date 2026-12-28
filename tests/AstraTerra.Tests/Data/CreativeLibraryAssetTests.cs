@@ -7,6 +7,7 @@ public sealed class CreativeLibraryAssetTests
 {
     [Theory]
     [InlineData("brass-telescope.json")]
+    [InlineData("precision-telescope.json")]
     [InlineData("sextant.json")]
     [InlineData("sextant-simple.json")]
     [InlineData("sextant-solar.json")]
