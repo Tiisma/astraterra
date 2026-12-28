@@ -511,9 +511,9 @@ public sealed class AstraTerraModSystem : ModSystem
         serverLongitudeAwareSunInstaller = LongitudeAwareSunInstaller.StartServer(
             api,
             config.LongitudeAwareSun,
-            config.GeneratedWorldTilt,
-            config.ServerSunGlare);
+            config.GeneratedWorldTilt);
         serverLongitudeAwareSunInstaller.SetWorldTilt(worldObliquityDeg);
+        serverLongitudeAwareSunInstaller.SetSunGlare(config.ServerSunGlare);
         serverNearBodyLightInstaller = NearBodyLightInstaller.StartServer(
             api,
             config.NearBodyLighting,

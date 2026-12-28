@@ -13,6 +13,13 @@ public sealed class LongitudeAwareSunConfigPacket
     public bool Enabled;
 
     /// <summary>
+    /// Whether looking at the sun through an instrument dazzles. False from a server that does not
+    /// know the field, so an older server never dazzles anyone.
+    /// </summary>
+    [ProtoMember(5)]
+    public bool SunGlareEnabled;
+
+    /// <summary>
     /// Whether this server lets a generated world run on its own axial tilt rather than Earth's.
     /// </summary>
     /// <remarks>
@@ -24,13 +31,6 @@ public sealed class LongitudeAwareSunConfigPacket
     /// </remarks>
     [ProtoMember(2)]
     public bool WorldTiltEnabled = true;
-
-    /// <summary>
-    /// Whether looking at the sun through an instrument dazzles. False from a server that does not
-    /// know the field, so an older server never dazzles anyone.
-    /// </summary>
-    [ProtoMember(5)]
-    public bool SunGlareEnabled;
 }
 
 public enum SunDelegateUpdateKind
@@ -291,8 +291,8 @@ public sealed class LongitudeAwareSunInstaller : IDisposable
     private ICoreServerAPI? serverApi;
     private IServerNetworkChannel? serverChannel;
     private bool serverEnabled;
-    private bool serverWorldTiltEnabled = true;
     private bool serverSunGlareEnabled;
+    private bool serverWorldTiltEnabled = true;
     private bool disposed;
     private bool waitingWarningLogged;
     private long solarRevision;
@@ -329,8 +329,7 @@ public sealed class LongitudeAwareSunInstaller : IDisposable
     public static LongitudeAwareSunInstaller StartServer(
         ICoreServerAPI api,
         bool enabled,
-        bool worldTiltEnabled = true,
-        bool sunGlareEnabled = false)
+        bool worldTiltEnabled = true)
     {
         ArgumentNullException.ThrowIfNull(api);
 
@@ -338,8 +337,7 @@ public sealed class LongitudeAwareSunInstaller : IDisposable
         {
             serverApi = api,
             serverEnabled = enabled,
-            serverWorldTiltEnabled = worldTiltEnabled,
-            serverSunGlareEnabled = sunGlareEnabled
+            serverWorldTiltEnabled = worldTiltEnabled
         };
 
         installer.serverChannel = api.Network.RegisterChannel(ChannelName)
@@ -368,6 +366,9 @@ public sealed class LongitudeAwareSunInstaller : IDisposable
 
     /// <summary>The current calendar delegate, including a replacement by another mod.</summary>
     public object? CurrentSolarDelegate => CurrentDelegate();
+
+    /// <summary>Sets the server policy sent to each joining player. Defaults to off.</summary>
+    public void SetSunGlare(bool enabled) => serverSunGlareEnabled = enabled;
 
     /// <summary>
     /// Hands this side the world's axial tilt in degrees, or null to keep Earth's. A generated moon
@@ -414,12 +415,12 @@ public sealed class LongitudeAwareSunInstaller : IDisposable
 
         System.Threading.Interlocked.Increment(ref solarRevision);
         Apply(controller.Configure(packet.Enabled, CurrentDelegate(), packet.WorldTiltEnabled));
+        SunGlarePolicy.ServerEnabled = packet.SunGlareEnabled;
+        api.Logger.Event("AstraTerra startup step: sun glare policy received: enabled={0}", packet.SunGlareEnabled);
         api.Logger.Event(
             "AstraTerra startup step: longitude-aware sun server policy received: enabled={0}; generatedWorldTilt={1}",
             packet.Enabled,
             packet.WorldTiltEnabled);
-        SunGlarePolicy.ServerEnabled = packet.SunGlareEnabled;
-        api.Logger.Event("AstraTerra startup step: sun glare policy received: enabled={0}", packet.SunGlareEnabled);
     }
 
     private void OnPlayerNowPlaying(IServerPlayer player)
@@ -427,9 +428,9 @@ public sealed class LongitudeAwareSunInstaller : IDisposable
         serverChannel?.SendPacket(
             new LongitudeAwareSunConfigPacket
             {
+                SunGlareEnabled = serverSunGlareEnabled,
                 Enabled = serverEnabled,
-                WorldTiltEnabled = serverWorldTiltEnabled,
-                SunGlareEnabled = serverSunGlareEnabled
+                WorldTiltEnabled = serverWorldTiltEnabled
             },
             player);
     }
