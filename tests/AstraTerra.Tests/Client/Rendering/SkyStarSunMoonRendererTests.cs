@@ -122,4 +122,17 @@ public sealed class SkyStarSunMoonRendererTests
             Assert.True(File.Exists(file), $"Sky sprite is missing: {file}");
         }
     }
+
+    [Fact]
+    public void Replacing_The_Star_Catalog_Hides_The_Shipped_Milky_Way_Until_Reset()
+    {
+        SkyStarSunMoonRenderer.Reset();
+        Assert.False(SkyStarSunMoonRenderer.ShippedMilkyWayHidden);
+
+        SkyStarSunMoonRenderer.ReplaceCatalog(new StarCatalog([], []));
+        Assert.True(SkyStarSunMoonRenderer.ShippedMilkyWayHidden);
+
+        SkyStarSunMoonRenderer.Reset();
+        Assert.False(SkyStarSunMoonRenderer.ShippedMilkyWayHidden);
+    }
 }
