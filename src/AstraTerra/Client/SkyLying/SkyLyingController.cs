@@ -351,10 +351,10 @@ public sealed class SkyLyingController
             EaseInSpeed = SkyLyingPolicy.ReclineEaseInSpeed,
             EaseOutSpeed = SkyLyingPolicy.AnimationEaseOutSpeed,
             ClientSide = true,
-            SuppressDefaultAnimation = true,
             HoldEyePosAfterEasein = 99f
         };
 
+        VintageStoryClientCompatibility.SuppressDefaultAnimation(meta);
         Weight(meta, "LowerTorso");
         Weight(meta, "UpperTorso");
         Weight(meta, "UpperFootR");
@@ -374,10 +374,10 @@ public sealed class SkyLyingController
             EaseInSpeed = SkyLyingPolicy.AnimationEaseInSpeed,
             EaseOutSpeed = SkyLyingPolicy.AnimationEaseOutSpeed,
             ClientSide = true,
-            SuppressDefaultAnimation = true,
             HoldEyePosAfterEasein = 99f
         };
 
+        VintageStoryClientCompatibility.SuppressDefaultAnimation(meta);
         Weight(meta, "LowerTorso");
         Weight(meta, "UpperTorso");
         Weight(meta, "UpperFootR");
