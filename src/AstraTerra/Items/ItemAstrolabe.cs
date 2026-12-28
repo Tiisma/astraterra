@@ -9,7 +9,7 @@ namespace AstraTerra.Items;
 /// Right click reads the sky. Sneak and right click cuts a new plate for wherever the instrument is
 /// standing — see <see cref="AstrolabeCalibrationPolicy"/> for why the plate has to be cut at all.
 /// </summary>
-public sealed class ItemAstrolabe : Item
+public sealed class ItemAstrolabe : ItemPlateHolder
 {
     /// <summary>
     /// Which of the two interactions is running, decided once at the start.
@@ -29,6 +29,56 @@ public sealed class ItemAstrolabe : Item
     /// actually happened.
     /// </summary>
     private const string SightingFromAttribute = "astraterraAstrolabeSightingFrom";
+
+    /// <summary>A plate held over the instrument can always be put in it, whatever either is engraved with.</summary>
+    /// <remarks>
+    /// Only for a left click, which is the one the game asks about as a deliberate merge. Shift-clicking,
+    /// sorting and the wheel ask at a lower priority, and none of those is somebody choosing to change
+    /// the plate. A right click asks that way first too, so it swaps the two items as it would any others.
+    /// </remarks>
+    public override int GetMergableQuantity(ItemStack sinkStack, ItemStack sourceStack, EnumMergePriority priority)
+        => IsPlateChange(sourceStack, priority) ? 1 : base.GetMergableQuantity(sinkStack, sourceStack, priority);
+
+    /// <summary>
+    /// Changes the seated plate for the one on the cursor. There is always a plate in the instrument,
+    /// so putting one in is also how one is taken out.
+    /// </summary>
+    public override void TryMergeStacks(ItemStackMergeOperation op)
+    {
+        if (op.SinkSlot.Itemstack is not { } astrolabe
+            || op.SourceSlot.Itemstack is not { } plate
+            || !IsPlateChange(plate, op.CurrentPriority))
+        {
+            base.TryMergeStacks(op);
+            return;
+        }
+
+        AstrolabeCalibrationStore.Exchange(astrolabe.Attributes, plate.Attributes);
+
+        op.SinkSlot.MarkDirty();
+        op.SourceSlot.MarkDirty();
+    }
+
+    /// <summary>
+    /// An astrolabe made with a plate is made with that plate, engraving and all.
+    /// </summary>
+    /// <remarks>
+    /// Not the recipe's own copyAttributesFrom, which takes every attribute: a plate straight off the
+    /// anvil would pass on its heat.
+    /// </remarks>
+    public override void OnCreatedByCrafting(ItemSlot[] allInputSlots, ItemSlot outputSlot, IRecipeBase byRecipe)
+    {
+        base.OnCreatedByCrafting(allInputSlots, outputSlot, byRecipe);
+
+        var plate = allInputSlots.FirstOrDefault(slot => slot?.Itemstack?.Collectible is ItemAstrolabePlate)?.Itemstack;
+        if (plate is not null && outputSlot.Itemstack is { } astrolabe)
+        {
+            AstrolabeCalibrationStore.Copy(plate.Attributes, astrolabe.Attributes);
+        }
+    }
+
+    private static bool IsPlateChange(ItemStack? source, EnumMergePriority priority)
+        => priority == EnumMergePriority.DirectMerge && source?.Collectible is ItemAstrolabePlate;
 
     public override void OnHeldInteractStart(
         ItemSlot slot,

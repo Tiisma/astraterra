@@ -164,17 +164,41 @@
 - With the star catalog asset missing or failing to load, confirm the Solar Sextant still sights the sun, and any sextant a lit moon, and offers only whichever of those two are available.
 - Hold the Astrolabe steady for a minute of world time and confirm the clock line advances without the frame rate dropping; the sky clock is cached per world minute rather than recomputed each frame.
 - Hold a freshly crafted Calibrated Astrolabe and hold right click; expected result: it reads **no plate** and refuses to place anything, whatever book is in the left hand.
-- Sneak and hold right click under open sky at night; expected result: a bar fills over about three seconds and the readout then shows a plate at your latitude.
-- Repeat indoors, and again in daylight; expected result: the bar stays empty and the readout names the obstacle — cover in one case, a too-bright sky in the other. Step out from under the roof without releasing the button; expected result: the bar starts filling from empty rather than jumping.
+- Sneak and hold right click under open sky at night; expected result: the engraving appears on the dial line by line over about three seconds and the readout then shows a plate at your latitude.
+- Repeat indoors, and again in daylight; expected result: the dial stays blank and the readout names the obstacle — cover in one case, a too-bright sky in the other. Step out from under the roof without releasing the button; expected result: the engraving starts from blank rather than jumping.
 - Release the button halfway through; expected result: no plate is cut and the next attempt starts from zero.
 - On a dedicated server, cut a plate and then rejoin; expected result: the plate survives, because the server wrote it to the itemstack.
+- Hold a blank astrolabe next to a cut one; expected result: the blank plate is bare brass and the cut one is engraved in blue and gold, and cutting one never changes the other.
+- Look at the astrolabe in first person, third person, the hotbar, on the ground, on both levels of a shelf, and in a display case; expected result: the dial faces the viewer, the hand holds its rim, and nothing pokes through the shelf above.
+- From the creative tab, take an Astrolabe Plate and left click it onto a cut astrolabe in your inventory; expected result: the astrolabe turns blank, the plate on the cursor is now engraved, and both tooltips agree. Click again; expected result: both are back as they were.
+- Repeat with the astrolabe in the hotbar, in a chest, and on a dedicated server, then rejoin; expected result: each keeps the plate it was given.
+- Shift-click a plate, right click one onto an astrolabe, and scroll one over it; expected result: whole items move or change places as any others would, and no engraving changes.
+- Look at a blank and a cut plate in first person, third person, on the ground, on a shelf, and in a display case; expected result: the edge is round, the hand holds it, and the cut one shows its engraving in every place.
+- Work a hot brass ingot on an anvil and choose the Astrolabe Plate; expected result: one ingot is enough, a helve hammer does nothing to it, and it comes off blank. Repeat with a reheated brass plate.
+- Craft a ruined astrolabe with a cut Astrolabe Plate, then with a blank one, then with a vanilla brass plate; expected result: the first astrolabe has the plate's engraving and the other two are blank.
+- Hold right click with a blank plate, indoors and by day; expected result: the dial shows an engraved plate and scrolling moves its circles, by one degree or by ten with sneak, stopping at 90° N and S. The hotbar does not move.
+- Hold right click with a blank and no chisel in the hotbar; expected result: the readout asks for a chisel, and sneaking does nothing.
+- Put a chisel in the hotbar, hold right click and then sneak; expected result: the engraving is cut line by line over about ten seconds, the plate in hand turns blue and gold, and the tooltip reads **worked out** with a whole degree.
+- Scroll, let go of sneak, or let go of the button partway; expected result: the plate stays blank and the next cut starts from nothing.
+- Hold right click with a cut plate and sneak; expected result: the dial shows its engraving and nothing changes it.
+- Put a worked-out plate in an astrolabe and sight the pole; expected result: the tooltip now reads **sighted**, to a tenth of a degree.
+- Cut a plate on a dedicated server with some lag, then rejoin; expected result: it is cut for the latitude the dial showed.
+- Face a shelf with a plate and right click; expected result: the plate goes on the shelf and no dial appears.
 - Drop a cut astrolabe and pick it up, or hand it to another player; expected result: the plate is unchanged and still reads the latitude it was cut at, not the new holder's.
 - Hold the written constellation book in the left hand and the Calibrated Astrolabe in the main hand.
-- Hold right click and confirm the astrolabe shows latitude, world day, compass direction, altitude, motion state, and time until transit for a recorded constellation.
+- Hold right click and confirm the astrolabe shows latitude, world day, compass direction, altitude, motion state, and the next rise or set and highest point for a recorded constellation.
+- Confirm the dial sits down the left side, clear of the crosshair, minimap, hotbar and chat, at GUI scales 0.75, 1 and 1.5 and in a small window.
+- Face the selected figure in the sky and compare it with the dial; expected result: the pointer is on the matching side of the rim, and the figure is inside the blue exactly when it is above the horizon.
+- Scroll to the set time given; expected result: the figure's middle crosses the heavy gold horizon as the words change to **Below the horizon**.
+- Scroll through dusk; expected result: the gold sun dot leaves the blue as the clock line changes from daylight.
+- Select a far-southern figure from the `Star Catalog`, such as Crux, on a northern plate; expected result: an open ring marks its direction on the edge of the plate.
+- Cut a plate in the southern hemisphere; expected result: **N** is at the top and scrolling turns the map anticlockwise.
 - Confirm the astrolabe's clock line shows the hour, the phase of the day, the sun's angle, and the time to the next sunrise or sunset, and that the hour agrees with the game's own clock.
 - Scroll the forecast forward and confirm the clock line advances with it, and that the phase changes from day to dusk to night at the appropriate hours.
 - Hold the astrolabe with no book and confirm the clock line still shows.
-- Middle click and confirm the astrolabe cycles through only the constellations in the held book.
+- Middle click and confirm the astrolabe cycles through only the constellations in the held book, and that sneak and middle click steps back.
+- Left click repeatedly while holding right click, once facing a block; expected result: the forecast alternates between just risen and just set, and the block is neither hit nor broken.
+- Pick a target that is up and turn all the way round; expected result: the arrow always gives the shorter way, and the ring sits on the figure once it is in view. Below the horizon neither is drawn.
 - Compare frame times while holding the planner open with the full 88-constellation `Star Catalog`
   and an empty book in the same scene. Repeat after a full game restart for each build being
   compared; record frame-time distributions before claiming a performance improvement.
@@ -185,9 +209,9 @@
 - Repeat the astrolabe check indoors or during daylight and confirm planning remains available.
 - At a high latitude, confirm the astrolabe distinguishes a circumpolar constellation from one that never rises.
 - At an extreme latitude during a polar day or night, confirm the astrolabe reports that the sun does not set or does not rise instead of showing an hour.
-- Travel a few degrees of latitude from where the plate was cut; expected result: the readout says how far north or south of the plate you are, and the altitudes and transit times still answer for the plate rather than for where you stand.
+- Travel a few degrees of latitude from where the plate was cut; expected result: a dashed red horizon appears on the dial, the readout says how far north or south of the plate you are, and the altitudes and transit times still answer for the plate rather than for where you stand.
 - Travel more than eight degrees; expected result: the readout asks you to recut the plate, and still reads rather than going blank.
-- Recut the plate there; expected result: the drift note disappears and the readings change to the new latitude.
+- Recut the plate there; expected result: the drift note and the dashed line disappear and the readings change to the new latitude.
 - Confirm the clock line does not drift with the plate: at a longitude far from where the plate was cut, the hour still agrees with the game's own clock.
 
 ## Creative Inventory

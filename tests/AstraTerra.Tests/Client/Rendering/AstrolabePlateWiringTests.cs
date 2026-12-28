@@ -90,6 +90,23 @@ public sealed class AstrolabePlateWiringTests
         Assert.DoesNotContain("Controls", step);
     }
 
+    /// <summary>
+    /// The client keeps a count of its own for the dial. It may say which latitude it is cutting, but
+    /// only the server's count may engrave the plate, and neither side ends the interaction early.
+    /// </summary>
+    [Fact]
+    public void Only_The_Server_Engraves_A_Worked_Out_Plate()
+    {
+        var source = ReadSource("Items", "ItemAstrolabePlate.cs");
+        var step = source[source.IndexOf("public override bool OnHeldInteractStep", StringComparison.Ordinal)..];
+        step = step[..step.IndexOf("public override void OnHeldInteractStop", StringComparison.Ordinal)];
+        var server = step.IndexOf("Side == EnumAppSide.Server", StringComparison.Ordinal);
+
+        Assert.InRange(step.IndexOf("TryFinish", StringComparison.Ordinal), server, step.Length);
+        Assert.DoesNotContain("TryFinish", ReadSource("Observation", "AstrolabePlateNetwork.cs"));
+        Assert.EndsWith("return true;", step[..step.LastIndexOf('}')].TrimEnd());
+    }
+
     private static string ReadSource(params string[] relativePath)
     {
         var directory = new DirectoryInfo(AppContext.BaseDirectory);

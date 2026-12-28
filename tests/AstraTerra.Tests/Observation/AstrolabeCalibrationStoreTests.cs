@@ -74,4 +74,23 @@ public sealed class AstrolabeCalibrationStoreTests
 
         Assert.Equal(expected, AstrolabeCalibrationStore.ReadLatitude(attributes)!.Value, 6);
     }
+
+    /// <summary>A plate straight off the anvil is hot, and the instrument made with it should not be.</summary>
+    [Fact]
+    public void Copying_Takes_The_Engraving_And_Nothing_Else()
+    {
+        var plate = new TreeAttribute();
+        AstrolabeCalibrationStore.Write(plate, latitudeDeg: -33.5, totalDays: 7.0);
+        plate["temperature"] = new TreeAttribute();
+        var astrolabe = new TreeAttribute();
+
+        AstrolabeCalibrationStore.Copy(plate, astrolabe);
+
+        Assert.Equal(-33.5, AstrolabeCalibrationStore.ReadLatitude(astrolabe));
+        Assert.Equal(7.0, AstrolabeCalibrationStore.ReadDay(astrolabe));
+        Assert.False(astrolabe.HasAttribute("temperature"));
+
+        AstrolabeCalibrationStore.Copy(new TreeAttribute(), astrolabe);
+        Assert.False(AstrolabeCalibrationStore.IsCalibrated(astrolabe));
+    }
 }

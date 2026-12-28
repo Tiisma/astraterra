@@ -24,6 +24,15 @@ public static class AstrolabeCalibrationStore
     /// <summary>The world day the plate was cut, kept for the HUD rather than for any calculation.</summary>
     public const string DayAttribute = "astraterraPlateDay";
 
+    /// <summary>
+    /// Marks a plate cut for a latitude somebody chose. Absent on a sighted one, which is what every
+    /// plate from before there was a choice is.
+    /// </summary>
+    public const string WorkedOutAttribute = "astraterraPlateWorkedOut";
+
+    /// <summary>Everything that makes up an engraving, which moves together or not at all.</summary>
+    private static readonly string[] EngravingAttributes = [LatitudeAttribute, DayAttribute, WorkedOutAttribute];
+
     public static bool IsCalibrated(ITreeAttribute? attributes)
         => attributes?.HasAttribute(LatitudeAttribute) == true;
 
@@ -42,8 +51,11 @@ public static class AstrolabeCalibrationStore
     public static double? ReadDay(ItemStack? stack)
         => ReadDay(stack?.Attributes);
 
+    public static bool IsWorkedOut(ItemStack? stack)
+        => stack?.Attributes?.GetBool(WorkedOutAttribute) == true;
+
     /// <summary>
-    /// Cuts a new plate, replacing whatever the instrument was carrying.
+    /// Cuts a new plate from a sighting, replacing whatever the instrument was carrying.
     /// </summary>
     /// <remarks>
     /// Clamped because latitude is bounded and a bad value would silently break every reading taken
@@ -56,6 +68,58 @@ public static class AstrolabeCalibrationStore
 
         attributes.SetDouble(LatitudeAttribute, Math.Clamp(latitudeDeg, -90.0, 90.0));
         attributes.SetDouble(DayAttribute, Math.Max(0.0, totalDays));
+        attributes.RemoveAttribute(WorkedOutAttribute);
+    }
+
+    /// <summary>Cuts a plate for a latitude that was chosen, to the whole degree it was worked to.</summary>
+    public static void WriteWorkedOut(ITreeAttribute attributes, int latitudeDeg, double totalDays)
+    {
+        Write(attributes, latitudeDeg, totalDays);
+        attributes.SetBool(WorkedOutAttribute, true);
+    }
+
+    /// <summary>
+    /// Trades the engravings of two stacks, blank for cut included.
+    /// </summary>
+    /// <remarks>
+    /// The plate seated in an astrolabe is kept in the astrolabe's own attributes, so changing plates
+    /// is changing what is written on each. Astrolabes from before plates were items need no conversion.
+    /// </remarks>
+    public static void Exchange(ITreeAttribute first, ITreeAttribute second)
+    {
+        ArgumentNullException.ThrowIfNull(first);
+        ArgumentNullException.ThrowIfNull(second);
+
+        foreach (var key in EngravingAttributes)
+        {
+            var (fromFirst, fromSecond) = (first[key], second[key]);
+            Put(first, key, fromSecond);
+            Put(second, key, fromFirst);
+        }
+    }
+
+    /// <summary>Engraves one stack as another is, blank included, and leaves everything else on it alone.</summary>
+    public static void Copy(ITreeAttribute from, ITreeAttribute to)
+    {
+        ArgumentNullException.ThrowIfNull(from);
+        ArgumentNullException.ThrowIfNull(to);
+
+        foreach (var key in EngravingAttributes)
+        {
+            Put(to, key, from[key]?.Clone());
+        }
+    }
+
+    private static void Put(ITreeAttribute attributes, string key, IAttribute? value)
+    {
+        if (value is null)
+        {
+            attributes.RemoveAttribute(key);
+        }
+        else
+        {
+            attributes[key] = value;
+        }
     }
 
     public static void Write(ItemStack stack, double latitudeDeg, double totalDays)

@@ -3,9 +3,22 @@
   "class": "AstraTerra.Items.ItemAstrolabe",
   "attributes": {
     "displaycaseable": true,
-    "shelvable": true
+    "shelvable": true,
+    "onshelfTransform": {
+      "origin": { "x": 0.5, "y": 0, "z": 0.5 },
+      "scale": 0.78
+    }
   },
-  "shape": { "base": "game:block/clutter/astrolabe" },
+  "shape": { "base": "astraterra:item/astrolabe" },
+  "textures": {
+    "plate-0": { "base": "astraterra:item/astrolabe/plate-0" },
+    "plate-15": { "base": "astraterra:item/astrolabe/plate-15" },
+    "plate-30": { "base": "astraterra:item/astrolabe/plate-30" },
+    "plate-45": { "base": "astraterra:item/astrolabe/plate-45" },
+    "plate-60": { "base": "astraterra:item/astrolabe/plate-60" },
+    "plate-75": { "base": "astraterra:item/astrolabe/plate-75" },
+    "plate-90": { "base": "astraterra:item/astrolabe/plate-90" }
+  },
   "maxstacksize": 1,
   "heldPriorityInteract": true,
   "heldTpHitAnimation": "breaktool",
@@ -16,25 +29,23 @@
     "astraterra": ["*"]
   },
   "materialDensity": 900,
-  "fpHandTransform": {
-    "translation": { "x": -0.6, "y": 0.15, "z": 0.8 },
-    "rotation": { "x": -2, "y": -53, "z": 90 },
-    "scale": 1.48
-  },
   "guiTransform": {
-    "rotation": { "x": -42, "y": -45, "z": 0 },
-    "origin": { "x": 0.5, "y": 0.1, "z": 0.5 },
-    "scale": 2.33
+    "rotate": false,
+    "translation": { "x": 0, "y": 0, "z": 0 },
+    "rotation": { "x": -10, "y": -20, "z": 180 },
+    "origin": { "x": 0.5, "y": 0.237, "z": 0.5 },
+    "scale": 4.2
   },
   "tpHandTransform": {
-    "translation": { "x": -1, "y": -1.15, "z": -1.45 },
-    "rotation": { "x": -85, "y": -90, "z": -6 },
-    "scale": 0.52
+    "translation": { "x": -0.79, "y": -0.508, "z": -0.325 },
+    "rotation": { "x": -60.2, "y": 167.8, "z": 84.1 },
+    "origin": { "x": 0.5, "y": 0.5, "z": 0.5 },
+    "scale": 1.2
   },
   "groundTransform": {
-    "translation": { "x": 0, "y": 0.33, "z": 0 },
-    "rotation": { "x": 0, "y": 0, "z": 0 },
-    "origin": { "x": 0.5, "y": 0.5, "z": 0.5 },
-    "scale": 3.45
+    "translation": { "x": 0, "y": 0.05, "z": 0 },
+    "rotation": { "x": -90, "y": 0, "z": 0 },
+    "origin": { "x": 0.5, "y": 0.237, "z": 0.5 },
+    "scale": 5
   }
 }

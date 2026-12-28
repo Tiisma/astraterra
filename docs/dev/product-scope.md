@@ -44,6 +44,6 @@ record and predict what they see.
 - Moonlight and eclipse darkening following the observer's moon rather than the world's.
 - Catalog import/export.
 - Event objects beyond comets and meteor showers.
-- Graphical rotating rete and placed tabletop astrolabe interface.
+- Placed tabletop astrolabe interface.
 - Tapestry or decorative constellation output.
 - More accessibility options and UI polish.

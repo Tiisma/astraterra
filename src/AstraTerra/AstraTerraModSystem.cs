@@ -61,6 +61,7 @@ public sealed class AstraTerraModSystem : ModSystem
         api.RegisterItemClass("AstraTerra.Items.ItemClockDrive", typeof(ItemClockDrive));
         api.RegisterItemClass("AstraTerra.Items.ItemSextant", typeof(ItemSextant));
         api.RegisterItemClass("AstraTerra.Items.ItemAstrolabe", typeof(ItemAstrolabe));
+        api.RegisterItemClass("AstraTerra.Items.ItemAstrolabePlate", typeof(ItemAstrolabePlate));
         api.RegisterItemClass("AstraTerra.Items.ItemSkyDisc", typeof(ItemSkyDisc));
         api.RegisterBlockClass("AstraTerra.Blocks.BlockDeepSkyTelescope", typeof(BlockDeepSkyTelescope));
         api.RegisterBlockEntityClass("AstraTerra.Blocks.BlockEntityDeepSkyTelescope", typeof(BlockEntityDeepSkyTelescope));
@@ -79,6 +80,7 @@ public sealed class AstraTerraModSystem : ModSystem
         api.Logger.Event("AstraTerra startup step: item class registered: AstraTerra.Items.ItemPrecisionTelescope");
         api.Logger.Event("AstraTerra startup step: item class registered: AstraTerra.Items.ItemSextant");
         api.Logger.Event("AstraTerra startup step: item class registered: AstraTerra.Items.ItemAstrolabe");
+        api.Logger.Event("AstraTerra startup step: item class registered: AstraTerra.Items.ItemAstrolabePlate");
         api.Logger.Event("AstraTerra startup step: item class registered: AstraTerra.Items.ItemSkyDisc");
         api.Logger.Event("AstraTerra startup step: block class registered: AstraTerra.Blocks.BlockSkyDiscWall");
     }
@@ -214,11 +216,13 @@ public sealed class AstraTerraModSystem : ModSystem
         SkyStarSunMoonRenderer.Reset();
         AstrolabeReadingState.Reset();
         AstrolabeCalibrationState.Reset();
+        AstrolabePlateDraft.Reset();
         SextantReadingState.Reset();
         SunGlarePolicy.Reset();
         SkyDiscReadingState.Reset();
         StarPlateState.Reset();
         SkyDiscMeshes.Reset();
+        AstrolabeMeshes.Reset();
         SkyLyingState.Reset();
         clientApi = api;
         skyLyingController = new SkyLyingController();
@@ -298,6 +302,7 @@ public sealed class AstraTerraModSystem : ModSystem
         // projected onto the face when a catalog is available, and the rest of the instrument keeps
         // working if astronomy failed to load.
         SkyDiscMeshes.Install(api, catalog);
+        AstrolabeMeshes.Install(api);
         api.Event.RegisterRenderer(new MeasuredRenderer(new SkyDiscRenderer(api), "AstraTerraSkyDisc"), EnumRenderStage.Ortho, "AstraTerraSkyDisc");
 
         // Held open for the session: it draws nothing until a disc is raised, and it has to be an
@@ -324,6 +329,7 @@ public sealed class AstraTerraModSystem : ModSystem
 
         skyDiscEngraveClient = new SkyDiscEngraveClient(api);
         skyDiscEngraveClient.Register();
+        AstrolabePlateNetwork.RegisterClient(api);
 
         sextantSightController = new SextantSightController(api);
         sextantViewRenderer = new SextantViewRenderer(api);
@@ -364,10 +370,11 @@ public sealed class AstraTerraModSystem : ModSystem
         api.Event.RegisterRenderer(new MeasuredRenderer(telescope, "AstraTerraTelescopeScope"), EnumRenderStage.Ortho, "AstraTerraTelescopeScope");
         astrolabePlannerRenderer = new AstrolabePlannerRenderer(api, catalog, constellationBookClient, planets, comets);
         astrolabePlannerRenderer.ReplaceNearBodies(nearBodies);
+        api.Event.RegisterRenderer(new MeasuredRenderer(astrolabePlannerRenderer, "AstraTerraAstrolabeMatrixCapture"), EnumRenderStage.Opaque, "AstraTerraAstrolabeMatrixCapture");
         api.Event.RegisterRenderer(new MeasuredRenderer(astrolabePlannerRenderer, "AstraTerraAstrolabePlanner"), EnumRenderStage.Ortho, "AstraTerraAstrolabePlanner");
         api.Event.MouseDown += astrolabePlannerRenderer.OnMouseDown;
         api.Logger.Event(
-            "AstraTerra startup step: client renderers registered: skyPatch=SystemRenderSunMoon.OnRenderFrame3D; skyGrid=AstraTerraSkyCoordinateGrid; overlay=AstraTerraOverlayMatrixCapture+AstraTerraOverlay; telescopeScope=AstraTerraTelescopeScope; sextant=AstraTerraSextantMatrixCapture+AstraTerraSextantReading; astrolabe=AstraTerraAstrolabePlanner; stars={0}; guideGroups={1}; skyCultures={2}; deepSkyObjects={3}; meteorShowers={4}; planets={5}; comets={6}",
+            "AstraTerra startup step: client renderers registered: skyPatch=SystemRenderSunMoon.OnRenderFrame3D; skyGrid=AstraTerraSkyCoordinateGrid; overlay=AstraTerraOverlayMatrixCapture+AstraTerraOverlay; telescopeScope=AstraTerraTelescopeScope; sextant=AstraTerraSextantMatrixCapture+AstraTerraSextantReading; astrolabe=AstraTerraAstrolabeMatrixCapture+AstraTerraAstrolabePlanner; stars={0}; guideGroups={1}; skyCultures={2}; deepSkyObjects={3}; meteorShowers={4}; planets={5}; comets={6}",
             catalog.Stars.Count,
             catalog.GuideGroups.Count,
             catalog.SkyCultures.Count,
@@ -541,6 +548,7 @@ public sealed class AstraTerraModSystem : ModSystem
         serverNearBodyLightInstaller.SetSource(nearBodyLightSource);
         new ConstellationBookServer(() => catalog).Register(api);
         new SkyDiscEngraveServer().Register(api);
+        AstrolabePlateNetwork.RegisterServer(api);
         new StarsServerCommands(() => catalog, () => planets).Register(api);
         api.Logger.Event("AstraTerra startup step: server commands registered: /stars debug/goto-lat/give-catalog/give-zodiac");
     }
@@ -572,6 +580,7 @@ public sealed class AstraTerraModSystem : ModSystem
         skyLyingController?.Stop();
         AstrolabeReadingState.Reset();
         AstrolabeCalibrationState.Reset();
+        AstrolabePlateDraft.Reset();
         SextantReadingState.Reset();
         SunGlarePolicy.Reset();
         SkyDiscReadingState.Reset();
@@ -665,6 +674,19 @@ public sealed class AstraTerraModSystem : ModSystem
         if (SkyDiscReadingState.IsReading)
         {
             SkyDiscReadingState.Turn(scrollUp ? 1 : -1);
+            args.SetHandled(true);
+            return;
+        }
+
+        // Choosing the latitude of a blank. Up is north, and a change starts any cut again.
+        if (AstrolabePlateDraft.IsOpen && clientApi?.World.Player.Entity is { } engraver)
+        {
+            var degrees = engraver.Controls.Sneak ? 10 : 1;
+            if (AstrolabePlateDraft.Turn(scrollUp ? degrees : -degrees))
+            {
+                AstrolabePlateCutting.Restart(engraver.Attributes);
+            }
+
             args.SetHandled(true);
             return;
         }

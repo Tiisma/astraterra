@@ -1,0 +1,17 @@
+{
+  "ingredient": { "type": "item", "code": "game:ingot-brass" },
+  "name": "astrolabeplate",
+  "pattern": [
+    [
+      "__###__",
+      "_#####_",
+      "#######",
+      "###_###",
+      "#######",
+      "_#####_",
+      "__###__",
+      "___#___"
+    ]
+  ],
+  "output": { "type": "item", "code": "astraterra:astrolabe-plate" }
+}

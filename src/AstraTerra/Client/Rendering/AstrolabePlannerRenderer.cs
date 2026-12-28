@@ -1,6 +1,7 @@
 using AstraTerra.Astronomy;
 using AstraTerra.Config;
 using AstraTerra.Constellations;
+using AstraTerra.Items;
 using AstraTerra.Observation;
 using Vintagestory.API.Client;
 using Vintagestory.API.Common;
@@ -11,10 +12,17 @@ namespace AstraTerra.Client.Rendering;
 
 public sealed class AstrolabePlannerRenderer : IRenderer
 {
-    private const float TitleTopOffset = 48.0f;
-    private const float ReadingTopOffset = 86.0f;
-    private const float ClockTopOffset = 118.0f;
-    private const float HelpTopOffset = 150.0f;
+    /// <summary>Space around the dial, and between it and the words, before the interface scale.</summary>
+    private const double Margin = 24.0;
+
+    /// <summary>Kept clear for the hotbar and status bars, which the game draws over anything there.</summary>
+    private const double HotbarReserve = 120.0;
+
+    private const string TargetHelp = "Middle click: next target   Sneak + middle click: previous";
+    private const string TimeHelp = "Left click: next rise or set   Scroll: 1 hour   Sneak + scroll: 7 days";
+    private const string PlateSwapHelp = "Left click it onto an astrolabe in your inventory to put it in.";
+    private const string PlateRecutHelp = "A chisel cuts only blanks. To recut it, sight the pole with it in an astrolabe.";
+    private const string RecutHelp = "Sneak + hold right click: recut the plate";
 
     /// <summary>How far the player must travel before the sky clock is worth recomputing.</summary>
     private const double ClockCacheBlockSize = 32.0;
@@ -27,10 +35,7 @@ public sealed class AstrolabePlannerRenderer : IRenderer
     private const string InstrumentTitle = "Astrolabe";
 
     private const string CalibrationHelp =
-        "Sneak + hold right click under an open night sky to cut its plate for this latitude.";
-
-    /// <summary>Characters across the sighting progress bar.</summary>
-    private const int ProgressBarWidth = 24;
+        "Sneak + hold right click under an open night sky to cut it.";
 
     private readonly ICoreClientAPI api;
     private StarCatalog catalog;
@@ -52,14 +57,9 @@ public sealed class AstrolabePlannerRenderer : IRenderer
     private double cometTargetsHoursPerDay;
     private int planetTargetsDaysPerYear;
     private double planetTargetsHoursPerDay;
-    private LoadedTexture? titleTexture;
-    private LoadedTexture? readingTexture;
-    private LoadedTexture? clockTexture;
-    private LoadedTexture? helpTexture;
-    private string? titleText;
-    private string? readingText;
-    private string? clockText;
-    private string? helpText;
+    private readonly AstrolabeDialRenderer dial;
+    private readonly AstrolabeSkyArrowRenderer skyArrow;
+    private readonly List<(TextLine Line, LoadedTexture Texture)> lines = [];
     private string? cachedClockLine;
     private long cachedClockMinute;
     private int cachedClockPositionKey;
@@ -75,6 +75,8 @@ public sealed class AstrolabePlannerRenderer : IRenderer
         CometCatalog? cometCatalog = null)
     {
         this.api = api;
+        dial = new AstrolabeDialRenderer(api);
+        skyArrow = new AstrolabeSkyArrowRenderer(api);
         this.catalog = catalog;
         this.bookClient = bookClient;
         this.planetCatalog = planetCatalog;
@@ -116,25 +118,63 @@ public sealed class AstrolabePlannerRenderer : IRenderer
 
     public void OnMouseDown(MouseEvent args)
     {
-        if (!IsReadingAstrolabe() || args.Button != EnumMouseButton.Middle)
+        if (!IsReadingAstrolabe() || AstrolabeCalibrationState.IsCalibrating)
         {
             return;
         }
 
-        AstrolabeReadingState.CycleTarget(GetCurrentTargets().Count);
+        switch (args.Button)
+        {
+            case EnumMouseButton.Middle:
+                AstrolabeReadingState.CycleTarget(
+                    GetCurrentTargets().Count,
+                    api.World.Player.Entity.Controls.Sneak ? -1 : 1);
+                break;
+            case EnumMouseButton.Left:
+                JumpToNextEvent();
+                break;
+            default:
+                return;
+        }
+
+        // Handled either way, so a click meant for the instrument never swings it at a block.
         args.Handled = true;
     }
 
     public void OnRenderFrame(float deltaTime, EnumRenderStage stage)
     {
-        if (stage != EnumRenderStage.Ortho || renderingDisabledAfterFailure || !IsReadingAstrolabe())
+        if (renderingDisabledAfterFailure)
+        {
+            return;
+        }
+
+        var plate = AstrolabePlateDraft.IsOpen ? HeldPlate() : null;
+        if (plate is null && !IsReadingAstrolabe())
+        {
+            return;
+        }
+
+        if (stage == EnumRenderStage.Opaque && plate is null)
+        {
+            skyArrow.CaptureCamera();
+            return;
+        }
+
+        if (stage != EnumRenderStage.Ortho)
         {
             return;
         }
 
         try
         {
-            RenderPlanner();
+            if (plate is null)
+            {
+                RenderPlanner();
+            }
+            else
+            {
+                RenderPlate(plate);
+            }
         }
         catch (Exception exception)
         {
@@ -146,10 +186,9 @@ public sealed class AstrolabePlannerRenderer : IRenderer
     public void Dispose()
     {
         portraitTexture?.Dispose();
-        DeleteTexture(titleTexture);
-        DeleteTexture(readingTexture);
-        DeleteTexture(clockTexture);
-        DeleteTexture(helpTexture);
+        dial.Dispose();
+        skyArrow.Dispose();
+        ReleaseLines();
     }
 
     private void RenderPlanner()
@@ -166,11 +205,13 @@ public sealed class AstrolabePlannerRenderer : IRenderer
             api.World.Player.InventoryManager?.ActiveHotbarSlot?.Itemstack);
         if (plateLatitude is null)
         {
-            RenderLines(
-                $"{InstrumentTitle} — no plate",
-                "Nothing is engraved on this astrolabe yet, so it cannot place a star.",
-                ReadSkyClockLine(api.World.Calendar.TotalDays),
-                CalibrationHelp);
+            var blank = PrepareLines(
+                new TextLine($"{InstrumentTitle} — no plate", 22),
+                new TextLine("Nothing is engraved yet, so it cannot place a star.", 17),
+                new TextLine(ReadSkyClockLine(api.World.Calendar.TotalDays), 16),
+                new TextLine(CalibrationHelp, 14));
+            dial.Render(blank, plateLatitudeDeg: null, engraved: 0, observerLatitudeDeg: null, map: null);
+            RenderLines(blank);
             return;
         }
 
@@ -178,22 +219,16 @@ public sealed class AstrolabePlannerRenderer : IRenderer
         // but sightings of a wanderer is a model of the sky, and this instrument runs on that model.
         if (!bookClient.HasHeldJournalBook())
         {
-            RenderLines(
-                InstrumentTitle,
-                ConstellationBookService.HoldWrittenBookMessage,
-                ReadSkyClockLine(api.World.Calendar.TotalDays),
-                string.Empty);
+            RenderWithoutTarget(plateLatitude.Value, ConstellationBookService.HoldWrittenBookMessage);
             return;
         }
 
         var targets = BuildTargets();
         if (targets.Count == 0)
         {
-            RenderLines(
-                InstrumentTitle,
-                "Nothing in this book can be aimed at yet: no figures drawn, and no wanderer picked out.",
-                ReadSkyClockLine(api.World.Calendar.TotalDays),
-                string.Empty);
+            RenderWithoutTarget(
+                plateLatitude.Value,
+                "Nothing in this book can be aimed at yet: no figures, no wanderers.");
             return;
         }
 
@@ -219,14 +254,7 @@ public sealed class AstrolabePlannerRenderer : IRenderer
             longitude);
 
         var forecastDay = PositiveModulo((int)Math.Floor(forecastTotalDays), daysPerYear) + 1;
-        var plate = AstrolabeCalibrationPolicy.DescribePlate(latitude, ObserverLatitude());
-        var title = $"{InstrumentTitle} — {FormatForecastOffset(AstrolabeReadingState.ForecastHours, hoursPerDay)} — {plate} — day {forecastDay}/{daysPerYear}";
-        var provenance = string.IsNullOrWhiteSpace(reading.Target.Provenance)
-            ? string.Empty
-            : $" · {reading.Target.Provenance}";
-        var details = $"{FormatTargetName(reading.Target)} ({selectedIndex + 1}/{targets.Count}) — "
-                      + $"{awayComet ?? FormatReading(reading)}{provenance}";
-        var help = "Middle click: next target   Scroll: 1 hour   Sneak + scroll: 7 days   Sneak + right click: recut the plate";
+        var when = $"{FormatForecastOffset(AstrolabeReadingState.ForecastHours, hoursPerDay)} · day {forecastDay}/{daysPerYear}";
         // Never add an unidentified wanderer to the book. Show its portrait only for an
         // existing journal target. The parent is a fixed reference, not a Keplerian target.
         var isPlanet = selectedTarget.Kind == AstrolabeTargetKind.Planet;
@@ -235,15 +263,117 @@ public sealed class AstrolabePlannerRenderer : IRenderer
             : parentPortrait;
         if (portrait?.Atmosphere is { } family)
         {
-            title += isPlanet ? $" · {family}" : $" · Parent: {family}";
+            when += isPlanet ? $" · {family}" : $" · Parent: {family}";
         }
-        RenderLines(title, details, ReadSkyClockLine(forecastTotalDays), help);
-        RenderPortrait(portrait);
+
+        var layout = PrepareLines(
+            new TextLine($"{FormatTargetName(reading.Target)} ({selectedIndex + 1}/{targets.Count})", 22),
+            new TextLine(awayComet ?? AstrolabeReadingText.Position(reading), 19),
+            new TextLine(awayComet is null ? AstrolabeReadingText.NextEvents(reading) : string.Empty, 17),
+            new TextLine(when, 16),
+            new TextLine(ReadSkyClockLine(forecastTotalDays), 16),
+            new TextLine(AstrolabeCalibrationPolicy.DescribePlate(latitude, ObserverLatitude(), IsPlateWorkedOut()), 15),
+            new TextLine(reading.Target.Provenance, 14),
+            new TextLine(TargetHelp, 14),
+            new TextLine(TimeHelp, 14),
+            new TextLine(RecutHelp, 14));
+        dial.Render(
+            layout,
+            latitude,
+            engraved: 1,
+            DriftedLatitude(latitude),
+            StarMap(
+                targets.Where(target => FormatAwayComet(target, forecastTotalDays, daysPerYear) is null).ToList(),
+                awayComet is null ? selectedTarget : null,
+                forecastTotalDays,
+                longitude));
+        RenderLines(layout);
+        RenderPortrait(portrait, layout);
+
+        // Answered from the plate like everything else here, so a plate carried too far points wrong.
+        if (awayComet is null && reading.AltitudeDeg >= 0)
+        {
+            skyArrow.Render(reading.AzimuthDeg, reading.AltitudeDeg);
+        }
     }
 
-    private void RenderPortrait(NearBodyFace? portrait)
+    /// <summary>
+    /// Winds the forecast to the next time the target crosses the horizon, or to an absent comet's return.
+    /// </summary>
+    private void JumpToNextEvent()
     {
-        if (portrait is null || titleTexture is null) return;
+        var plate = AstrolabeCalibrationStore.ReadLatitude(
+            api.World.Player.InventoryManager?.ActiveHotbarSlot?.Itemstack);
+        var targets = GetCurrentTargets();
+        if (plate is null || targets.Count == 0)
+        {
+            return;
+        }
+
+        var calendar = api.World.Calendar;
+        var hoursPerDay = Math.Max(1.0, calendar.HoursPerDay);
+        var daysPerYear = Math.Max(1, calendar.DaysPerYear);
+        var forecastTotalDays = calendar.TotalDays + (AstrolabeReadingState.ForecastHours / hoursPerDay);
+        var target = targets[AstrolabeReadingState.NormalizeTargetIndex(targets.Count)];
+        var hours = DaysUntilReturn(target, forecastTotalDays, daysPerYear) is { } days
+            ? days * hoursPerDay
+            : AstrolabeService.HoursUntilNextEvent(
+                target,
+                plate.Value,
+                forecastTotalDays,
+                daysPerYear,
+                hoursPerDay,
+                ObserverLongitude.ForObserver(api.World.Player.Entity.Pos.X, api.World));
+        if (hours is { } ahead)
+        {
+            AstrolabeReadingState.JumpForecast(ahead, daysPerYear * hoursPerDay);
+        }
+    }
+
+    /// <summary>The plate and the sun, for when there is nothing to point at. They need no book.</summary>
+    private void RenderWithoutTarget(double plateLatitude, string message)
+    {
+        var totalDays = api.World.Calendar.TotalDays;
+        var layout = PrepareLines(
+            new TextLine(InstrumentTitle, 22),
+            new TextLine(message, 17),
+            new TextLine(ReadSkyClockLine(totalDays), 16),
+            new TextLine(AstrolabeCalibrationPolicy.DescribePlate(plateLatitude, ObserverLatitude(), IsPlateWorkedOut()), 15));
+        dial.Render(
+            layout,
+            plateLatitude,
+            engraved: 1,
+            DriftedLatitude(plateLatitude),
+            StarMap([], null, totalDays, ObserverLongitude.ForObserver(api.World.Player.Entity.Pos.X, api.World)));
+        RenderLines(layout);
+    }
+
+    private AstrolabeStarMap StarMap(
+        IReadOnlyList<AstrolabeTarget> targets,
+        AstrolabeTarget? selected,
+        double totalDays,
+        double longitude)
+    {
+        var daysPerYear = Math.Max(1, api.World.Calendar.DaysPerYear);
+        var hoursPerDay = Math.Max(1.0, api.World.Calendar.HoursPerDay);
+        return new AstrolabeStarMap(
+            targets,
+            selected,
+            totalDays,
+            CelestialMath.GetVanillaAlignedLocalSiderealAngle(totalDays, daysPerYear, hoursPerDay, longitude),
+            CelestialMath.GetVanillaAlignedSolarEquatorialCoordinates(totalDays, daysPerYear));
+    }
+
+    /// <summary>Where the observer is, once that is far enough from the plate to be worth drawing.</summary>
+    private double? DriftedLatitude(double plateLatitude)
+    {
+        var observer = ObserverLatitude();
+        return AstrolabeCalibrationPolicy.Fit(plateLatitude, observer) == AstrolabePlateFit.OnPlate ? null : observer;
+    }
+
+    private void RenderPortrait(NearBodyFace? portrait, AstrolabeDialLayout layout)
+    {
+        if (portrait is null || lines.Count == 0) return;
         if (!ReferenceEquals(portrait, drawnPortrait))
         {
             portraitTexture?.Dispose();
@@ -252,33 +382,85 @@ public sealed class AstrolabePlannerRenderer : IRenderer
             portraitTexture = texture;
             drawnPortrait = portrait;
         }
-        var x = (api.Render.FrameWidth - titleTexture.Width) * .5f - 56;
-        if (x >= 0 && portraitTexture is { TextureId: not 0 })
+        // Beside the name while there is room, and otherwise off its right-hand end.
+        var nameWidth = lines[0].Texture.Width;
+        var x = layout.CentreX - (nameWidth * .5f) - 56;
+        if (x < 0) x = layout.CentreX + (nameWidth * .5f) + 8;
+        if (portraitTexture is { TextureId: not 0 })
         {
-            api.Render.Render2DTexture(portraitTexture.TextureId, x, TitleTopOffset - 10,
+            api.Render.Render2DTexture(portraitTexture.TextureId, x, layout.TextTop - 10,
                 48, 48, 1001f, new Vec4f(1, 1, 1, 1));
         }
     }
 
     /// <summary>
     /// What the HUD shows while the plate is being cut: how far along the sighting is, or what is
-    /// stopping it. The sky clock stays on screen throughout, because the one thing an astrolabe
+    /// stopping it. The engraving appears on the dial line by line as the sighting goes on. The sky clock stays on screen throughout, because the one thing an astrolabe
     /// can always tell you is the hour.
     /// </summary>
     private void RenderCalibration()
     {
         var obstacle = AstrolabeCalibrationState.Obstacle;
-        var reading = obstacle
-                      ?? $"{FormatProgressBar(AstrolabeCalibrationState.Progress)}  sighting the pole at {AstrolabeCalibrationPolicy.FormatLatitude(ObserverLatitude())}";
-
-        RenderLines(
-            $"{InstrumentTitle} — cutting the plate",
-            reading,
-            ReadSkyClockLine(api.World.Calendar.TotalDays),
-            obstacle is null
-                ? "Keep sneaking and holding right click."
-                : CalibrationHelp);
+        var latitude = ObserverLatitude();
+        var layout = PrepareLines(
+            new TextLine($"{InstrumentTitle} — cutting the plate", 22),
+            new TextLine(obstacle ?? $"Sighting the pole at {AstrolabeCalibrationPolicy.FormatLatitude(latitude)}", 17),
+            new TextLine(ReadSkyClockLine(api.World.Calendar.TotalDays), 16),
+            new TextLine(obstacle is null ? "Keep sneaking and holding right click." : CalibrationHelp, 14));
+        dial.Render(
+            layout,
+            latitude,
+            obstacle is null ? AstrolabeCalibrationState.Progress : 0,
+            observerLatitudeDeg: null,
+            map: null);
+        RenderLines(layout);
     }
+
+    /// <summary>
+    /// A plate held on its own: what it says if it is cut, and otherwise the plate it would become.
+    /// </summary>
+    /// <remarks>
+    /// Says nothing of where the player is standing. A plate is how the sky looks from a latitude, and
+    /// finding out which one you are at is what the sighting is for.
+    /// </remarks>
+    private void RenderPlate(ItemStack plate)
+    {
+        var engraved = AstrolabeCalibrationStore.ReadLatitude(plate);
+        var cutting = AstrolabePlateDraft.IsCutting;
+        var latitude = engraved ?? AstrolabePlateDraft.LatitudeDeg;
+        var where = AstrolabeCalibrationPolicy.FormatLatitude(
+            latitude,
+            engraved is null || AstrolabeCalibrationStore.IsWorkedOut(plate));
+        var (state, help, more) = (engraved, cutting) switch
+        {
+            (not null, _) => ("Engraved.", PlateSwapHelp, PlateRecutHelp),
+            (_, true) => ("Cutting...", "Keep sneaking and holding right click.", "Scrolling starts the cut again."),
+            _ => (
+                "Blank. This is how it would look.",
+                "Scroll: 1°   Sneak + scroll: 10°",
+                AstrolabePlateDraft.HasChisel
+                    ? "Sneak and keep holding right click to cut it."
+                    : "Keep a chisel in your hotbar to cut it.")
+        };
+        var layout = PrepareLines(
+            new TextLine($"Plate for {where}", 22),
+            new TextLine(state, 17),
+            new TextLine(help, 14),
+            new TextLine(more, 14));
+
+        // Never quite nothing while cutting, so the horizon stays to be seen as the latitude is turned.
+        var done = engraved is null && cutting ? Math.Max(0.01, AstrolabePlateDraft.Progress) : 1;
+        dial.Render(layout, latitude, done, observerLatitudeDeg: null, map: null);
+        RenderLines(layout);
+    }
+
+    private ItemStack? HeldPlate()
+        => api.World.Player.InventoryManager?.ActiveHotbarSlot?.Itemstack is { Collectible: ItemAstrolabePlate } plate
+            ? plate
+            : null;
+
+    private bool IsPlateWorkedOut()
+        => AstrolabeCalibrationStore.IsWorkedOut(api.World.Player.InventoryManager?.ActiveHotbarSlot?.Itemstack);
 
     /// <summary>Where the player actually is, which is only the same as the plate until they travel.</summary>
     private double ObserverLatitude()
@@ -287,12 +469,6 @@ public sealed class AstrolabePlannerRenderer : IRenderer
         return LatitudeMapper.MapGameLatitude(
             api.World.Player.Entity.Pos.Z,
             calendar.OnGetLatitude is null ? null : z => calendar.OnGetLatitude(z));
-    }
-
-    private static string FormatProgressBar(float progress)
-    {
-        var filled = (int)Math.Round(Math.Clamp(progress, 0f, 1f) * ProgressBarWidth);
-        return $"[{new string('\u2588', filled)}{new string('\u00b7', ProgressBarWidth - filled)}]";
     }
 
     /// <summary>
@@ -496,6 +672,12 @@ public sealed class AstrolabePlannerRenderer : IRenderer
     /// player reaches other dates: scroll far enough ahead and this line gives way to a real reading.
     /// </remarks>
     private string? FormatAwayComet(AstrolabeTarget target, double forecastTotalDays, int daysPerYear)
+        => DaysUntilReturn(target, forecastTotalDays, daysPerYear) is { } days
+            ? $"Away, returns in {FormatReturn(days, daysPerYear)}"
+            : null;
+
+    /// <summary>Null for a comet that is here, and for anything that is not a comet.</summary>
+    private double? DaysUntilReturn(AstrolabeTarget target, double forecastTotalDays, int daysPerYear)
     {
         if (target.Kind != AstrolabeTargetKind.Comet
             || !cometsById.TryGetValue(target.SourceId, out var comet))
@@ -504,7 +686,7 @@ public sealed class AstrolabePlannerRenderer : IRenderer
         }
 
         var days = CometApparitionSchedule.DaysUntilVisible(comet, forecastTotalDays, daysPerYear);
-        return days <= 0 ? null : $"away, returns in {FormatReturn(days, daysPerYear)}";
+        return days <= 0 ? null : days;
     }
 
     /// <summary>
@@ -526,63 +708,77 @@ public sealed class AstrolabePlannerRenderer : IRenderer
                (AstrolabeReadingState.IsReading || api.World.Player.Entity.Controls.RightMouseDown);
     }
 
-    private void RenderLines(string title, string reading, string clock, string help)
+    private readonly record struct TextLine(string Text, double FontSize);
+
+    /// <summary>
+    /// Sets the words, keeping every line that has not changed, and finds room for them and the dial.
+    /// </summary>
+    private AstrolabeDialLayout PrepareLines(params TextLine[] wanted)
     {
-        RenderLine(
-            ref titleTexture,
-            ref titleText,
-            title,
-            new CairoFont(20, GuiStyle.StandardFontName, ColorUtil.WhiteArgbDouble, ColorUtil.BlackArgbDouble),
-            TitleTopOffset);
-        RenderLine(
-            ref readingTexture,
-            ref readingText,
-            reading,
-            new CairoFont(22, GuiStyle.StandardFontName, ColorUtil.WhiteArgbDouble, ColorUtil.BlackArgbDouble),
-            ReadingTopOffset);
-        RenderLine(
-            ref clockTexture,
-            ref clockText,
-            clock,
-            new CairoFont(18, GuiStyle.StandardFontName, ColorUtil.WhiteArgbDouble, ColorUtil.BlackArgbDouble),
-            ClockTopOffset);
-        RenderLine(
-            ref helpTexture,
-            ref helpText,
-            help,
-            new CairoFont(15, GuiStyle.StandardFontName, ColorUtil.WhiteArgbDouble, ColorUtil.BlackArgbDouble),
-            HelpTopOffset);
+        var index = 0;
+        foreach (var line in wanted)
+        {
+            if (string.IsNullOrWhiteSpace(line.Text))
+            {
+                continue;
+            }
+
+            if (index == lines.Count)
+            {
+                lines.Add((line, SetText(line)));
+            }
+            else if (lines[index].Line != line)
+            {
+                DeleteTexture(lines[index].Texture);
+                lines[index] = (line, SetText(line));
+            }
+
+            index++;
+        }
+
+        while (lines.Count > index)
+        {
+            DeleteTexture(lines[^1].Texture);
+            lines.RemoveAt(lines.Count - 1);
+        }
+
+        return AstrolabeDialLayout.Fit(
+            api.Render.FrameWidth,
+            api.Render.FrameHeight,
+            lines.Max(line => line.Texture.Width),
+            lines.Sum(line => line.Texture.Height),
+            (float)GuiElement.scaled(Margin),
+            (float)GuiElement.scaled(HotbarReserve));
     }
 
-    private void RenderLine(
-        ref LoadedTexture? texture,
-        ref string? cachedText,
-        string text,
-        CairoFont font,
-        float topOffset)
+    private LoadedTexture SetText(TextLine line)
+        => api.Gui.TextTexture.GenTextTexture(
+            line.Text,
+            new CairoFont(line.FontSize, GuiStyle.StandardFontName, ColorUtil.WhiteArgbDouble, ColorUtil.BlackArgbDouble),
+            null);
+
+    private void RenderLines(AstrolabeDialLayout layout)
     {
-        if (string.IsNullOrWhiteSpace(text))
+        var y = layout.TextTop;
+        foreach (var (_, texture) in lines)
+        {
+            if (texture.TextureId != 0)
+            {
+                api.Render.Render2DLoadedTexture(texture, layout.CentreX - (texture.Width / 2f), y, 1001f);
+            }
+
+            y += texture.Height;
+        }
+    }
+
+    private void ReleaseLines()
+    {
+        foreach (var (_, texture) in lines)
         {
             DeleteTexture(texture);
-            texture = null;
-            cachedText = null;
-            return;
         }
 
-        if (texture is null || cachedText != text)
-        {
-            DeleteTexture(texture);
-            cachedText = text;
-            texture = api.Gui.TextTexture.GenTextTexture(text, font, null);
-        }
-
-        if (texture.TextureId == 0)
-        {
-            return;
-        }
-
-        var x = (api.Render.FrameWidth - texture.Width) / 2f;
-        api.Render.Render2DLoadedTexture(texture, x, topOffset, 1001f);
+        lines.Clear();
     }
 
     private void DeleteTexture(LoadedTexture? texture)
@@ -606,33 +802,6 @@ public sealed class AstrolabePlannerRenderer : IRenderer
 
         texture.TextureId = 0;
     }
-
-    private static string FormatReading(AstrolabeReading reading)
-    {
-        var state = reading.MotionState switch
-        {
-            AstrolabeMotionState.Rising => "rising",
-            AstrolabeMotionState.Culminating => "culminating",
-            AstrolabeMotionState.Setting => "setting",
-            AstrolabeMotionState.BelowHorizon => "below horizon",
-            AstrolabeMotionState.NeverRises => "never rises",
-            _ => "unknown"
-        };
-        var horizon = reading.HorizonClass == AstrolabeHorizonClass.Circumpolar
-            ? ", circumpolar"
-            : string.Empty;
-        var direction = AstrolabeService.CompassPoint(reading.AzimuthDeg);
-        var altitude = reading.AltitudeDeg.ToString("+0.0;-0.0;0.0");
-        var transit = reading.MotionState == AstrolabeMotionState.NeverRises
-            ? string.Empty
-            : $", {FormatTransit(reading.HoursUntilTransit)}";
-        return $"{direction}, {altitude}°, {state}{horizon}{transit}";
-    }
-
-    private static string FormatTransit(double hoursUntilTransit)
-        => hoursUntilTransit < 0.05
-            ? "transiting now"
-            : $"transit in {hoursUntilTransit:0.0} h";
 
     private static string FormatForecastOffset(double forecastHours, double hoursPerDay)
     {
