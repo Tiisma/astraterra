@@ -1,0 +1,49 @@
+{
+  "code": "astrolabe-plate",
+  "class": "AstraTerra.Items.ItemAstrolabePlate",
+  "attributes": {
+    "displaycaseable": true,
+    "shelvable": true,
+    "onshelfTransform": {
+      "origin": { "x": 0.5, "y": 0, "z": 0.5 },
+      "scale": 0.78
+    }
+  },
+  "shape": { "base": "astraterra:item/astrolabe-plate" },
+  "textures": {
+    "plate-0": { "base": "astraterra:item/astrolabe/plate-0" },
+    "plate-15": { "base": "astraterra:item/astrolabe/plate-15" },
+    "plate-30": { "base": "astraterra:item/astrolabe/plate-30" },
+    "plate-45": { "base": "astraterra:item/astrolabe/plate-45" },
+    "plate-60": { "base": "astraterra:item/astrolabe/plate-60" },
+    "plate-75": { "base": "astraterra:item/astrolabe/plate-75" },
+    "plate-90": { "base": "astraterra:item/astrolabe/plate-90" }
+  },
+  "maxstacksize": 1,
+  "creativeinventory": {
+    "general": ["*"],
+    "items": ["*"],
+    "tools": ["*"],
+    "astraterra": ["*"]
+  },
+  "materialDensity": 900,
+  "guiTransform": {
+    "rotate": false,
+    "translation": { "x": 0, "y": 0, "z": 0 },
+    "rotation": { "x": -10, "y": -20, "z": 180 },
+    "origin": { "x": 0.5, "y": 0.191, "z": 0.5 },
+    "scale": 5.2
+  },
+  "tpHandTransform": {
+    "translation": { "x": -0.737, "y": -0.342, "z": -0.261 },
+    "rotation": { "x": -60, "y": 169.8, "z": 84.1 },
+    "origin": { "x": 0.5, "y": 0.5, "z": 0.5 },
+    "scale": 1.6
+  },
+  "groundTransform": {
+    "translation": { "x": 0, "y": 0.05, "z": 0 },
+    "rotation": { "x": -90, "y": 0, "z": 0 },
+    "origin": { "x": 0.5, "y": 0.191, "z": 0.5 },
+    "scale": 5
+  }
+}

@@ -168,8 +168,12 @@
 - Repeat indoors, and again in daylight; expected result: the dial stays blank and the readout names the obstacle — cover in one case, a too-bright sky in the other. Step out from under the roof without releasing the button; expected result: the engraving starts from blank rather than jumping.
 - Release the button halfway through; expected result: no plate is cut and the next attempt starts from zero.
 - On a dedicated server, cut a plate and then rejoin; expected result: the plate survives, because the server wrote it to the itemstack.
-- Hold a blank astrolabe next to a cut one; expected result: the blank plate is dark metal and the cut one is engraved in blue and gold, and cutting one never changes the other.
+- Hold a blank astrolabe next to a cut one; expected result: the blank plate is bare brass and the cut one is engraved in blue and gold, and cutting one never changes the other.
 - Look at the astrolabe in first person, third person, the hotbar, on the ground, on both levels of a shelf, and in a display case; expected result: the dial faces the viewer, the hand holds its rim, and nothing pokes through the shelf above.
+- From the creative tab, take an Astrolabe Plate and left click it onto a cut astrolabe in your inventory; expected result: the astrolabe turns blank, the plate on the cursor is now engraved, and both tooltips agree. Click again; expected result: both are back as they were.
+- Repeat with the astrolabe in the hotbar, in a chest, and on a dedicated server, then rejoin; expected result: each keeps the plate it was given.
+- Shift-click a plate, right click one onto an astrolabe, and scroll one over it; expected result: whole items move or change places as any others would, and no engraving changes.
+- Look at a blank and a cut plate in first person, third person, on the ground, on a shelf, and in a display case; expected result: the edge is round, the hand holds it, and the cut one shows its engraving in every place.
 - Drop a cut astrolabe and pick it up, or hand it to another player; expected result: the plate is unchanged and still reads the latitude it was cut at, not the new holder's.
 - Hold the written constellation book in the left hand and the Calibrated Astrolabe in the main hand.
 - Hold right click and confirm the astrolabe shows latitude, world day, compass direction, altitude, motion state, and the next rise or set and highest point for a recorded constellation.

@@ -34,6 +34,7 @@ public sealed class CreativeLibraryAssetTests
     [InlineData("sextant-solar.json")]
     [InlineData("sextant-wooden.json")]
     [InlineData("calibrated-astrolabe.json")]
+    [InlineData("astrolabe-plate.json")]
     [InlineData("sky-disc.json")]
     public void Instrument_Items_Appear_In_The_AstraTerra_Creative_Tab(string fileName)
     {

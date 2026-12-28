@@ -323,6 +323,10 @@ A new astrolabe is blank: it reads **no plate** and will not place a star. Stand
 
 Afterwards every position it gives is for *that* latitude. Travel far enough and it starts reporting how far you have strayed; past about eight degrees it asks to be recut. Until then it is describing the sky over somewhere else. The clock is not engraved and follows you wherever you go.
 
+### Changing the plate
+
+An **Astrolabe Plate** is a plate on its own, for now only in creative. Pick one up and left click it onto an astrolabe in your inventory, and the two plates change places. Keep one cut for each place you go back to. There is always a plate in the instrument, so to take one out, put another in, blank if you like.
+
 ### Limits
 
 It aims with your book, not with the sky's own catalog. A wandering body nobody has picked out is not on the list at all. Sight one across a few nights, say it wanders, and it appears. Comets are listed whether or not they are here; one that is away reads as the days until it returns. Scroll the forecast that far ahead and the line becomes a real position.

@@ -5,13 +5,13 @@ using Vintagestory.API.Config;
 namespace AstraTerra.Client.Rendering;
 
 /// <summary>
-/// Draws an astrolabe with the plate it is carrying: bare metal until one is cut, then engraved for
-/// that latitude.
+/// Draws an astrolabe with the plate it is carrying, or a plate on its own: bare metal until it is cut,
+/// then engraved for that latitude.
 /// </summary>
 /// <remarks>
-/// The plate belongs to the itemstack and the game hands an item one model, so a cut astrolabe is
-/// drawn from here. The shape carries the blank plate, which means a new astrolabe needs nothing from
-/// this class. Engravings are a handful of textures rather than one per latitude: at the size the
+/// The plate belongs to the itemstack and the game hands an item one model, so a cut one is
+/// drawn from here. Each shape carries the blank plate, which means a new one needs nothing from this
+/// class. Engravings are a handful of textures rather than one per latitude: at the size the
 /// plate is seen, neighbouring ones cannot be told apart, and the exact lines are on the dial.
 /// </remarks>
 public sealed class AstrolabeMeshes : IDisposable
@@ -22,14 +22,12 @@ public sealed class AstrolabeMeshes : IDisposable
     /// <summary>The texture code the shape gives its plate, and nothing else.</summary>
     public const string PlateTexture = "plate";
 
-    private const string ShapePath = "astraterra:shapes/item/astrolabe.json";
-
     private readonly ICoreClientAPI api;
     private readonly Dictionary<string, MultiTextureMeshRef> meshes = [];
 
     /// <summary>Chunk meshes are built on worker threads, and the shape they are built from is shared.</summary>
     private readonly object gate = new();
-    private Shape? baseShape;
+    private readonly Dictionary<string, Shape> shapes = [];
 
     private AstrolabeMeshes(ICoreClientAPI api)
     {
@@ -81,7 +79,8 @@ public sealed class AstrolabeMeshes : IDisposable
             return null;
         }
 
-        if (meshes.TryGetValue(engraving, out var cached) && !cached.Disposed)
+        var key = CacheKey(item, plateLatitudeDeg);
+        if (meshes.TryGetValue(key, out var cached) && !cached.Disposed)
         {
             return cached;
         }
@@ -95,7 +94,7 @@ public sealed class AstrolabeMeshes : IDisposable
         MeshData? mesh;
         lock (gate)
         {
-            if (EngravedShape(engraving) is not { } shape)
+            if (EngravedShape(item, engraving) is not { } shape)
             {
                 return null;
             }
@@ -108,7 +107,7 @@ public sealed class AstrolabeMeshes : IDisposable
             return null;
         }
 
-        return meshes[engraving] = api.Render.UploadMultiTextureMesh(mesh);
+        return meshes[key] = api.Render.UploadMultiTextureMesh(mesh);
     }
 
     /// <summary>The same model for a shelf or a display case, which draws it into its own chunk.</summary>
@@ -121,7 +120,7 @@ public sealed class AstrolabeMeshes : IDisposable
 
         lock (gate)
         {
-            if (EngravedShape(engraving) is not { } shape)
+            if (EngravedShape(item, engraving) is not { } shape)
             {
                 return null;
             }
@@ -132,7 +131,7 @@ public sealed class AstrolabeMeshes : IDisposable
                 textures[code] = texture.Baked?.BakedName ?? texture.Base;
             }
 
-            var source = new ContainedTextureSource(api, targetAtlas, textures, $"Astrolabe {item.Code}");
+            var source = new ContainedTextureSource(api, targetAtlas, textures, $"Astrolabe plate on {item.Code}");
             api.Tesselator.TesselateShape("astraterra:astrolabe", shape, out MeshData? mesh, source, null);
             return mesh;
         }
@@ -149,23 +148,28 @@ public sealed class AstrolabeMeshes : IDisposable
         }
 
         meshes.Clear();
-        baseShape = null;
+        shapes.Clear();
     }
 
-    private Shape? EngravedShape(string engraving)
+    private Shape? EngravedShape(Item item, string engraving)
     {
-        baseShape ??= Shape.TryGet(api, ShapePath);
-        if (baseShape is null)
+        var path = item.Shape.Base.Clone().WithPathPrefixOnce("shapes/").WithPathAppendixOnce(".json");
+        if (!shapes.TryGetValue(path, out var baseShape))
         {
-            api.Logger.Warning("AstraTerra could not load the astrolabe shape; its plate will look blank.");
-            return null;
+            if (Shape.TryGet(api, path) is not { } loaded)
+            {
+                api.Logger.Warning("AstraTerra could not load {0}; its plate will look blank.", path);
+                return null;
+            }
+
+            baseShape = shapes[path] = loaded;
         }
 
         var shape = baseShape.Clone();
         foreach (var element in shape.Elements)
         {
             // Clone() copies the array of faces but not the faces in it, so changing one in place
-            // would engrave the blank plate every other astrolabe is built from.
+            // would engrave the blank plate every other one is built from.
             element.FacesResolved = element.FacesResolved?.Select(face => Engrave(face, engraving)).ToArray();
         }
 

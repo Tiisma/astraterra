@@ -61,6 +61,7 @@ public sealed class AstraTerraModSystem : ModSystem
         api.RegisterItemClass("AstraTerra.Items.ItemClockDrive", typeof(ItemClockDrive));
         api.RegisterItemClass("AstraTerra.Items.ItemSextant", typeof(ItemSextant));
         api.RegisterItemClass("AstraTerra.Items.ItemAstrolabe", typeof(ItemAstrolabe));
+        api.RegisterItemClass("AstraTerra.Items.ItemAstrolabePlate", typeof(ItemAstrolabePlate));
         api.RegisterItemClass("AstraTerra.Items.ItemSkyDisc", typeof(ItemSkyDisc));
         api.RegisterBlockClass("AstraTerra.Blocks.BlockDeepSkyTelescope", typeof(BlockDeepSkyTelescope));
         api.RegisterBlockEntityClass("AstraTerra.Blocks.BlockEntityDeepSkyTelescope", typeof(BlockEntityDeepSkyTelescope));
@@ -79,6 +80,7 @@ public sealed class AstraTerraModSystem : ModSystem
         api.Logger.Event("AstraTerra startup step: item class registered: AstraTerra.Items.ItemPrecisionTelescope");
         api.Logger.Event("AstraTerra startup step: item class registered: AstraTerra.Items.ItemSextant");
         api.Logger.Event("AstraTerra startup step: item class registered: AstraTerra.Items.ItemAstrolabe");
+        api.Logger.Event("AstraTerra startup step: item class registered: AstraTerra.Items.ItemAstrolabePlate");
         api.Logger.Event("AstraTerra startup step: item class registered: AstraTerra.Items.ItemSkyDisc");
         api.Logger.Event("AstraTerra startup step: block class registered: AstraTerra.Blocks.BlockSkyDiscWall");
     }

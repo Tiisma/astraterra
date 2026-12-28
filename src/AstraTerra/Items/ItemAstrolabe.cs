@@ -1,10 +1,7 @@
 using AstraTerra.Astronomy;
 using AstraTerra.Client.Rendering;
 using AstraTerra.Observation;
-using Vintagestory.API.Client;
 using Vintagestory.API.Common;
-using Vintagestory.API.MathTools;
-using Vintagestory.GameContent;
 
 namespace AstraTerra.Items;
 
@@ -12,7 +9,7 @@ namespace AstraTerra.Items;
 /// Right click reads the sky. Sneak and right click cuts a new plate for wherever the instrument is
 /// standing — see <see cref="AstrolabeCalibrationPolicy"/> for why the plate has to be cut at all.
 /// </summary>
-public sealed class ItemAstrolabe : Item, IContainedMeshSource
+public sealed class ItemAstrolabe : ItemPlateHolder
 {
     /// <summary>
     /// Which of the two interactions is running, decided once at the start.
@@ -33,32 +30,37 @@ public sealed class ItemAstrolabe : Item, IContainedMeshSource
     /// </summary>
     private const string SightingFromAttribute = "astraterraAstrolabeSightingFrom";
 
+    /// <summary>A plate held over the instrument can always be put in it, whatever either is engraved with.</summary>
+    /// <remarks>
+    /// Only for a left click, which is the one the game asks about as a deliberate merge. Shift-clicking,
+    /// sorting and the wheel ask at a lower priority, and none of those is somebody choosing to change
+    /// the plate. A right click asks that way first too, so it swaps the two items as it would any others.
+    /// </remarks>
+    public override int GetMergableQuantity(ItemStack sinkStack, ItemStack sourceStack, EnumMergePriority priority)
+        => IsPlateChange(sourceStack, priority) ? 1 : base.GetMergableQuantity(sinkStack, sourceStack, priority);
+
     /// <summary>
-    /// The model for this astrolabe on a shelf or in a display case, with its plate as it was cut.
-    /// Nothing back means a blank plate, which the item's own model already shows.
+    /// Changes the seated plate for the one on the cursor. There is always a plate in the instrument,
+    /// so putting one in is also how one is taken out.
     /// </summary>
-    public MeshData GenMesh(ItemSlot slot, ITextureAtlasAPI targetAtlas, BlockPos atBlockPos)
-        => AstrolabeMeshes.Active?.BuildDisplayMesh(
-            this,
-            AstrolabeCalibrationStore.ReadLatitude(slot?.Itemstack),
-            targetAtlas)!;
-
-    public string GetMeshCacheKey(ItemSlot slot)
-        => AstrolabeMeshes.CacheKey(this, AstrolabeCalibrationStore.ReadLatitude(slot?.Itemstack));
-
-    public override void OnBeforeRender(
-        ICoreClientAPI capi,
-        ItemStack itemstack,
-        EnumItemRenderTarget target,
-        ref ItemRenderInfo renderinfo)
+    public override void TryMergeStacks(ItemStackMergeOperation op)
     {
-        base.OnBeforeRender(capi, itemstack, target, ref renderinfo);
-
-        if (AstrolabeMeshes.Active?.Get(this, AstrolabeCalibrationStore.ReadLatitude(itemstack)) is { } engraved)
+        if (op.SinkSlot.Itemstack is not { } astrolabe
+            || op.SourceSlot.Itemstack is not { } plate
+            || !IsPlateChange(plate, op.CurrentPriority))
         {
-            renderinfo.ModelRef = engraved;
+            base.TryMergeStacks(op);
+            return;
         }
+
+        AstrolabeCalibrationStore.Exchange(astrolabe.Attributes, plate.Attributes);
+
+        op.SinkSlot.MarkDirty();
+        op.SourceSlot.MarkDirty();
     }
+
+    private static bool IsPlateChange(ItemStack? source, EnumMergePriority priority)
+        => priority == EnumMergePriority.DirectMerge && source?.Collectible is ItemAstrolabePlate;
 
     public override void OnHeldInteractStart(
         ItemSlot slot,

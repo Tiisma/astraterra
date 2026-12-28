@@ -58,6 +58,38 @@ public static class AstrolabeCalibrationStore
         attributes.SetDouble(DayAttribute, Math.Max(0.0, totalDays));
     }
 
+    /// <summary>
+    /// Trades the engravings of two stacks, blank for cut included.
+    /// </summary>
+    /// <remarks>
+    /// The plate seated in an astrolabe is kept in the astrolabe's own attributes, so changing plates
+    /// is changing what is written on each. Astrolabes from before plates were items need no conversion.
+    /// </remarks>
+    public static void Exchange(ITreeAttribute first, ITreeAttribute second)
+    {
+        ArgumentNullException.ThrowIfNull(first);
+        ArgumentNullException.ThrowIfNull(second);
+
+        foreach (var key in (string[])[LatitudeAttribute, DayAttribute])
+        {
+            var (fromFirst, fromSecond) = (first[key], second[key]);
+            Put(first, key, fromSecond);
+            Put(second, key, fromFirst);
+        }
+
+        static void Put(ITreeAttribute attributes, string key, IAttribute? value)
+        {
+            if (value is null)
+            {
+                attributes.RemoveAttribute(key);
+            }
+            else
+            {
+                attributes[key] = value;
+            }
+        }
+    }
+
     public static void Write(ItemStack stack, double latitudeDeg, double totalDays)
     {
         ArgumentNullException.ThrowIfNull(stack);

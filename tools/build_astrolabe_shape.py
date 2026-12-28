@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build the astrolabe's item shape and the engravings that go on its plate.
+"""Build the astrolabe's item shape, the plate's, and the engravings that go on both.
 
     python3 tools/build_astrolabe_shape.py
 
@@ -13,6 +13,8 @@ hand and the dial on screen are the same instrument.
 The plate is a part of its own with its own texture code, `plate`. The shape carries the blank one;
 `AstrolabeMeshes` swaps in the engraving nearest the latitude it was cut for. North and south share
 engravings: a southern plate has the same circles, and only the letters on the rim would differ.
+
+A plate on its own is the same disc at the same size, so it plainly fits.
 """
 
 import json
@@ -33,11 +35,20 @@ OBLIQUITY = 23.4392911
 LATITUDE_STEP = 15
 PIXELS = 32
 
+BLANK = (132, 103, 54)
 GROUND = (52, 38, 27)
 SKY = (38, 66, 108)
 CIRCLE = (92, 128, 172)
 MERIDIAN = (128, 98, 56)
 HORIZON = (240, 200, 116)
+
+TEXTURES = {
+    "metal": "game:block/metal/ingot/brass",
+    "rete": "game:block/metal/ingot/gold",
+    "silver": "game:block/metal/ingot/silver",
+    "dark": "game:block/metal/ingot/blackbronze",
+    "plate": "astraterra:item/astrolabe/plate-blank",
+}
 
 elements = []
 
@@ -164,11 +175,33 @@ def build():
     ring("ring", (0, RIM + 1.95), 0.85, 0.28, (-0.06, 0.22), "metal", 10)
 
 
+def build_plate():
+    """The plate out of the instrument: the same face, a back, an edge, the pin hole and the locating tab."""
+    disc("back", PLATE - 0.4, (-0.12, 0.0), "metal", 20, ["north"])
+    disc("plate", PLATE - 0.4, (0.0, 0.12), "plate", 20, ["south"], mapped=True)
+    ring("edge", (0, 0), PLATE - 0.15, 0.6, (-0.16, 0.18), "metal", 24)
+    box("hole", (0, 0, 0), (0.62, 0.62, 0.32), "dark", rz=45)
+    box("tab", (0, -PLATE - 0.25, 0.01), (1.0, 0.7, 0.34), "metal")
+
+
+def write_shape(name, textures):
+    shape = {
+        "editor": {"allAngles": True},
+        "textureWidth": 16,
+        "textureHeight": 16,
+        "textures": {code: TEXTURES[code] for code in textures},
+        "elements": elements,
+    }
+    (ASSETS / f"shapes/item/{name}.json").write_text(json.dumps(shape, indent=2) + "\n")
+    print(f"{name}: {len(elements)} elements, {max(e['to'][1] for e in elements):.2f} units tall")
+    elements.clear()
+
+
 def engraving(latitude):
     """One plate, or the blank when latitude is None.."""
-    image = Image.new("RGB", (PIXELS, PIXELS), GROUND)
     if latitude is None:
-        return image
+        return Image.new("RGB", (PIXELS, PIXELS), BLANK)
+    image = Image.new("RGB", (PIXELS, PIXELS), GROUND)
     circles = [altitude_circle(a, latitude) for a in range(0, 90, 30)]
     pixel = 2 / PIXELS
     for py in range(PIXELS):
@@ -188,24 +221,11 @@ def engraving(latitude):
 
 if __name__ == "__main__":
     build()
-    shape = {
-        "editor": {"allAngles": True},
-        "textureWidth": 16,
-        "textureHeight": 16,
-        "textures": {
-            "metal": "game:block/metal/ingot/brass",
-            "rete": "game:block/metal/ingot/gold",
-            "silver": "game:block/metal/ingot/silver",
-            "dark": "game:block/metal/ingot/blackbronze",
-            "plate": "astraterra:item/astrolabe/plate-blank",
-        },
-        "elements": elements,
-    }
-    (ASSETS / "shapes/item/astrolabe.json").write_text(json.dumps(shape, indent=2) + "\n")
+    write_shape("astrolabe", TEXTURES)
+    build_plate()
+    write_shape("astrolabe-plate", ["metal", "dark", "plate"])
     folder = ASSETS / "textures/item/astrolabe"
     folder.mkdir(parents=True, exist_ok=True)
     engraving(None).save(folder / "plate-blank.png")
     for latitude in range(0, 91, LATITUDE_STEP):
         engraving(latitude).save(folder / f"plate-{latitude}.png")
-    top = max(e["to"][1] for e in elements)
-    print(f"{len(elements)} elements, {top:.2f} units tall")

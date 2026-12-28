@@ -27,9 +27,25 @@ public sealed class AstrolabeAssetTests
     }
 
     [Fact]
-    public void Every_Latitude_Has_An_Engraving_The_Item_Ships()
+    public void A_Plate_Is_Its_Own_Item_And_Never_Stacks_Because_Each_May_Be_Engraved_Differently()
     {
-        using var item = Json("itemtypes/calibrated-astrolabe.json");
+        using var item = Json("itemtypes/astrolabe-plate.json");
+        using var shape = Json("shapes/item/astrolabe-plate.json");
+
+        Assert.Equal("AstraTerra.Items.ItemAstrolabePlate", item.RootElement.GetProperty("class").GetString());
+        Assert.Equal("astraterra:item/astrolabe-plate", item.RootElement.GetProperty("shape").GetProperty("base").GetString());
+        Assert.Equal(1, item.RootElement.GetProperty("maxstacksize").GetInt32());
+        Assert.Equal(
+            "astraterra:item/astrolabe/plate-blank",
+            shape.RootElement.GetProperty("textures").GetProperty(AstrolabeMeshes.PlateTexture).GetString());
+    }
+
+    [Theory]
+    [InlineData("calibrated-astrolabe")]
+    [InlineData("astrolabe-plate")]
+    public void Every_Latitude_Has_An_Engraving_The_Item_Ships(string code)
+    {
+        using var item = Json($"itemtypes/{code}.json");
         var textures = item.RootElement.GetProperty("textures");
 
         for (var latitude = -90; latitude <= 90; latitude++)
