@@ -25,7 +25,8 @@ public enum AstrolabePlateFit
 /// where the player happens to be standing. Travelling does not corrupt the instrument; it just
 /// means the instrument is describing the sky over the place it was cut for, and the HUD says by how
 /// far. Cutting a new plate is <see cref="CanCalibrate"/>: sighting work that needs a dark sky
-/// overhead, and nothing else — no star catalog, no crafting grid, no lost brass.
+/// overhead, and nothing else — no star catalog, no crafting grid, no lost brass. A loose blank can
+/// also be cut for a latitude its maker chose; see <see cref="AstrolabePlateCutting"/>.
 /// <para>
 /// Only latitude is stored. Longitude shifts what time a star transits but not where the horizon
 /// and the altitude circles fall, so it stays live: the instrument keeps telling the truth about
@@ -106,26 +107,30 @@ public static class AstrolabeCalibrationPolicy
     public static bool IsComplete(float secondsUsed)
         => secondsUsed >= CalibrationSeconds;
 
-    public static string FormatLatitude(double latitudeDeg)
-        => Math.Abs(latitudeDeg) < 0.05
-            ? "latitude 0.0°"
-            : $"latitude {Math.Abs(latitudeDeg):0.0}° {(latitudeDeg > 0 ? "N" : "S")}";
+    /// <param name="workedOut">Whole degrees, for a latitude that was chosen and never measured.</param>
+    public static string FormatLatitude(double latitudeDeg, bool workedOut = false)
+    {
+        var degrees = Math.Abs(latitudeDeg).ToString(workedOut ? "0" : "0.0");
+        return Math.Abs(latitudeDeg) < 0.05
+            ? $"latitude {degrees}°"
+            : $"latitude {degrees}° {(latitudeDeg > 0 ? "N" : "S")}";
+    }
 
     /// <summary>
     /// The plate's latitude, and — once the two have parted company — which way the player has
     /// walked away from it and whether it is far enough to be worth re-cutting.
     /// </summary>
-    public static string DescribePlate(double plateLatitudeDeg, double observerLatitudeDeg)
+    public static string DescribePlate(double plateLatitudeDeg, double observerLatitudeDeg, bool workedOut = false)
     {
         var fit = Fit(plateLatitudeDeg, observerLatitudeDeg);
         if (fit == AstrolabePlateFit.OnPlate)
         {
-            return $"plate {FormatLatitude(plateLatitudeDeg)}";
+            return $"plate {FormatLatitude(plateLatitudeDeg, workedOut)}";
         }
 
         var drift = DriftDeg(plateLatitudeDeg, observerLatitudeDeg);
         var bearing = observerLatitudeDeg > plateLatitudeDeg ? "north" : "south";
         var verdict = fit == AstrolabePlateFit.OffPlate ? ", recut it" : string.Empty;
-        return $"plate {FormatLatitude(plateLatitudeDeg)} — you are {drift:0.0}° {bearing} of it{verdict}";
+        return $"plate {FormatLatitude(plateLatitudeDeg, workedOut)} — you are {drift:0.0}° {bearing} of it{verdict}";
     }
 }

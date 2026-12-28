@@ -216,6 +216,7 @@ public sealed class AstraTerraModSystem : ModSystem
         SkyStarSunMoonRenderer.Reset();
         AstrolabeReadingState.Reset();
         AstrolabeCalibrationState.Reset();
+        AstrolabePlateDraft.Reset();
         SextantReadingState.Reset();
         SunGlarePolicy.Reset();
         SkyDiscReadingState.Reset();
@@ -328,6 +329,7 @@ public sealed class AstraTerraModSystem : ModSystem
 
         skyDiscEngraveClient = new SkyDiscEngraveClient(api);
         skyDiscEngraveClient.Register();
+        AstrolabePlateNetwork.RegisterClient(api);
 
         sextantSightController = new SextantSightController(api);
         sextantViewRenderer = new SextantViewRenderer(api);
@@ -546,6 +548,7 @@ public sealed class AstraTerraModSystem : ModSystem
         serverNearBodyLightInstaller.SetSource(nearBodyLightSource);
         new ConstellationBookServer(() => catalog).Register(api);
         new SkyDiscEngraveServer().Register(api);
+        AstrolabePlateNetwork.RegisterServer(api);
         new StarsServerCommands(() => catalog, () => planets).Register(api);
         api.Logger.Event("AstraTerra startup step: server commands registered: /stars debug/goto-lat/give-catalog/give-zodiac");
     }
@@ -577,6 +580,7 @@ public sealed class AstraTerraModSystem : ModSystem
         skyLyingController?.Stop();
         AstrolabeReadingState.Reset();
         AstrolabeCalibrationState.Reset();
+        AstrolabePlateDraft.Reset();
         SextantReadingState.Reset();
         SunGlarePolicy.Reset();
         SkyDiscReadingState.Reset();
@@ -670,6 +674,19 @@ public sealed class AstraTerraModSystem : ModSystem
         if (SkyDiscReadingState.IsReading)
         {
             SkyDiscReadingState.Turn(scrollUp ? 1 : -1);
+            args.SetHandled(true);
+            return;
+        }
+
+        // Choosing the latitude of a blank. Up is north, and a change starts any cut again.
+        if (AstrolabePlateDraft.IsOpen && clientApi?.World.Player.Entity is { } engraver)
+        {
+            var degrees = engraver.Controls.Sneak ? 10 : 1;
+            if (AstrolabePlateDraft.Turn(scrollUp ? degrees : -degrees))
+            {
+                AstrolabePlateCutting.Restart(engraver.Attributes);
+            }
+
             args.SetHandled(true);
             return;
         }

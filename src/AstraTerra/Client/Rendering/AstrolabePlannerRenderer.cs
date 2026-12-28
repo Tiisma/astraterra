@@ -1,6 +1,7 @@
 using AstraTerra.Astronomy;
 using AstraTerra.Config;
 using AstraTerra.Constellations;
+using AstraTerra.Items;
 using AstraTerra.Observation;
 using Vintagestory.API.Client;
 using Vintagestory.API.Common;
@@ -19,6 +20,8 @@ public sealed class AstrolabePlannerRenderer : IRenderer
 
     private const string TargetHelp = "Middle click: next target   Sneak + middle click: previous";
     private const string TimeHelp = "Left click: next rise or set   Scroll: 1 hour   Sneak + scroll: 7 days";
+    private const string PlateSwapHelp = "Left click it onto an astrolabe in your inventory to put it in.";
+    private const string PlateRecutHelp = "A chisel cuts only blanks. To recut it, sight the pole with it in an astrolabe.";
     private const string RecutHelp = "Sneak + hold right click: recut the plate";
 
     /// <summary>How far the player must travel before the sky clock is worth recomputing.</summary>
@@ -140,12 +143,18 @@ public sealed class AstrolabePlannerRenderer : IRenderer
 
     public void OnRenderFrame(float deltaTime, EnumRenderStage stage)
     {
-        if (renderingDisabledAfterFailure || !IsReadingAstrolabe())
+        if (renderingDisabledAfterFailure)
         {
             return;
         }
 
-        if (stage == EnumRenderStage.Opaque)
+        var plate = AstrolabePlateDraft.IsOpen ? HeldPlate() : null;
+        if (plate is null && !IsReadingAstrolabe())
+        {
+            return;
+        }
+
+        if (stage == EnumRenderStage.Opaque && plate is null)
         {
             skyArrow.CaptureCamera();
             return;
@@ -158,7 +167,14 @@ public sealed class AstrolabePlannerRenderer : IRenderer
 
         try
         {
-            RenderPlanner();
+            if (plate is null)
+            {
+                RenderPlanner();
+            }
+            else
+            {
+                RenderPlate(plate);
+            }
         }
         catch (Exception exception)
         {
@@ -256,7 +272,7 @@ public sealed class AstrolabePlannerRenderer : IRenderer
             new TextLine(awayComet is null ? AstrolabeReadingText.NextEvents(reading) : string.Empty, 17),
             new TextLine(when, 16),
             new TextLine(ReadSkyClockLine(forecastTotalDays), 16),
-            new TextLine(AstrolabeCalibrationPolicy.DescribePlate(latitude, ObserverLatitude()), 15),
+            new TextLine(AstrolabeCalibrationPolicy.DescribePlate(latitude, ObserverLatitude(), IsPlateWorkedOut()), 15),
             new TextLine(reading.Target.Provenance, 14),
             new TextLine(TargetHelp, 14),
             new TextLine(TimeHelp, 14),
@@ -322,7 +338,7 @@ public sealed class AstrolabePlannerRenderer : IRenderer
             new TextLine(InstrumentTitle, 22),
             new TextLine(message, 17),
             new TextLine(ReadSkyClockLine(totalDays), 16),
-            new TextLine(AstrolabeCalibrationPolicy.DescribePlate(plateLatitude, ObserverLatitude()), 15));
+            new TextLine(AstrolabeCalibrationPolicy.DescribePlate(plateLatitude, ObserverLatitude(), IsPlateWorkedOut()), 15));
         dial.Render(
             layout,
             plateLatitude,
@@ -399,6 +415,52 @@ public sealed class AstrolabePlannerRenderer : IRenderer
             map: null);
         RenderLines(layout);
     }
+
+    /// <summary>
+    /// A plate held on its own: what it says if it is cut, and otherwise the plate it would become.
+    /// </summary>
+    /// <remarks>
+    /// Says nothing of where the player is standing. A plate is how the sky looks from a latitude, and
+    /// finding out which one you are at is what the sighting is for.
+    /// </remarks>
+    private void RenderPlate(ItemStack plate)
+    {
+        var engraved = AstrolabeCalibrationStore.ReadLatitude(plate);
+        var cutting = AstrolabePlateDraft.IsCutting;
+        var latitude = engraved ?? AstrolabePlateDraft.LatitudeDeg;
+        var where = AstrolabeCalibrationPolicy.FormatLatitude(
+            latitude,
+            engraved is null || AstrolabeCalibrationStore.IsWorkedOut(plate));
+        var (state, help, more) = (engraved, cutting) switch
+        {
+            (not null, _) => ("Engraved.", PlateSwapHelp, PlateRecutHelp),
+            (_, true) => ("Cutting...", "Keep sneaking and holding right click.", "Scrolling starts the cut again."),
+            _ => (
+                "Blank. This is how it would look.",
+                "Scroll: 1°   Sneak + scroll: 10°",
+                AstrolabePlateDraft.HasChisel
+                    ? "Sneak and keep holding right click to cut it."
+                    : "Keep a chisel in your hotbar to cut it.")
+        };
+        var layout = PrepareLines(
+            new TextLine($"Plate for {where}", 22),
+            new TextLine(state, 17),
+            new TextLine(help, 14),
+            new TextLine(more, 14));
+
+        // Never quite nothing while cutting, so the horizon stays to be seen as the latitude is turned.
+        var done = engraved is null && cutting ? Math.Max(0.01, AstrolabePlateDraft.Progress) : 1;
+        dial.Render(layout, latitude, done, observerLatitudeDeg: null, map: null);
+        RenderLines(layout);
+    }
+
+    private ItemStack? HeldPlate()
+        => api.World.Player.InventoryManager?.ActiveHotbarSlot?.Itemstack is { Collectible: ItemAstrolabePlate } plate
+            ? plate
+            : null;
+
+    private bool IsPlateWorkedOut()
+        => AstrolabeCalibrationStore.IsWorkedOut(api.World.Player.InventoryManager?.ActiveHotbarSlot?.Itemstack);
 
     /// <summary>Where the player actually is, which is only the same as the plate until they travel.</summary>
     private double ObserverLatitude()

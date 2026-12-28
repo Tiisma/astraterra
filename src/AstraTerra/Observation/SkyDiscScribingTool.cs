@@ -9,23 +9,7 @@ public static class SkyDiscScribingTool
 
     /// <summary>Whether any hotbar slot carries loose flint or an item classified as a knife.</summary>
     public static bool HasInHotbar(IPlayer? player)
-    {
-        var hotbar = player?.InventoryManager?.GetHotbarInventory();
-        if (hotbar is null)
-        {
-            return false;
-        }
-
-        for (var index = 0; index < hotbar.Count; index++)
-        {
-            if (IsScribingTool(hotbar[index]?.Itemstack))
-            {
-                return true;
-            }
-        }
-
-        return false;
-    }
+        => Hotbar.Any(player, IsScribingTool);
 
     /// <summary>Recognizes vanilla loose flint and vanilla or modded knives.</summary>
     public static bool IsScribingTool(ItemStack? stack)

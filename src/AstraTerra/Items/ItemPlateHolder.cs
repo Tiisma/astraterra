@@ -54,6 +54,14 @@ public abstract class ItemPlateHolder : Item, IContainedMeshSource
             return;
         }
 
+        if (AstrolabeCalibrationStore.IsWorkedOut(stack))
+        {
+            dsc.AppendLine(Lang.Get(
+                "astraterra:astrolabeplate-workedout",
+                AstrolabeCalibrationPolicy.FormatLatitude(latitude, workedOut: true)));
+            return;
+        }
+
         var where = AstrolabeCalibrationPolicy.FormatLatitude(latitude);
         dsc.AppendLine(AstrolabeCalibrationStore.ReadDay(stack) is { } day
             ? Lang.Get("astraterra:astrolabeplate-sighted", where, (int)Math.Floor(day) + 1)
