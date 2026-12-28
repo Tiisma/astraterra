@@ -153,13 +153,18 @@ public static partial class NearBodyMeshBuilder
     /// <paramref name="bodies"/> is taken to stand behind all of them, which is what the renderer's
     /// farthest-first order means; it hands over one body at a time with the tail of that order.
     /// </param>
+    /// <param name="reuse">
+    /// A mesh from an earlier call, refilled in place when it has room. Only for a caller that is
+    /// done with what that call returned. Too small a mesh is left alone and a new one returned.
+    /// </param>
     public static MeshData Build(
         IReadOnlyList<PlacedNearBody> bodies,
         float radius,
         int capacity,
         double daylight = 0.0,
         IReadOnlyList<PlacedNearBody>? occluders = null,
-        IReadOnlyList<NearBodyShadows>? casters = null)
+        IReadOnlyList<NearBodyShadows>? casters = null,
+        MeshData? reuse = null)
     {
         ArgumentNullException.ThrowIfNull(bodies);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(radius);
@@ -175,16 +180,26 @@ public static partial class NearBodyMeshBuilder
         {
             subdivisions = Math.Max(subdivisions, 128);
         }
-        var meshData = new MeshData(
-            Math.Max(1, capacity * VerticesFor(subdivisions)),
-            Math.Max(1, capacity * IndicesFor(subdivisions)),
-            withNormals: false,
-            withUv: true,
-            withRgba: true,
-            withFlags: true)
+        var vertices = Math.Max(1, capacity * VerticesFor(subdivisions));
+        var indices = Math.Max(1, capacity * IndicesFor(subdivisions));
+        MeshData meshData;
+        if (reuse is not null && reuse.VerticesMax >= vertices && reuse.IndicesMax >= indices)
         {
-            mode = EnumDrawMode.Triangles
-        };
+            meshData = reuse.Clear();
+        }
+        else
+        {
+            meshData = new MeshData(
+                vertices,
+                indices,
+                withNormals: false,
+                withUv: true,
+                withRgba: true,
+                withFlags: true)
+            {
+                mode = EnumDrawMode.Triangles
+            };
+        }
 
         var inFront = OccluderFace.For(occluders);
         var drawn = Math.Min(bodies.Count, capacity);
