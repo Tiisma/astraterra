@@ -716,7 +716,8 @@ public static class SkyStarSunMoonRenderer
             ? MilkyWayVisibility.CalculateOpacity(
                 renderDarkness,
                 calendar.MoonPhaseBrightness,
-                config.GetMilkyWayBrightness())
+                config.GetMilkyWayBrightness()) *
+                MilkyWayVisibility.CalculateZoomFade(TelescopeScopeState.IsScoped ? TelescopeScopeState.GetFovMultiplier() : 1f)
             : 0f;
         // The projection feeds both the stars and the constellation lines, so it is skipped only when
         // neither will be drawn. That is what makes `.stars render stars off` plus

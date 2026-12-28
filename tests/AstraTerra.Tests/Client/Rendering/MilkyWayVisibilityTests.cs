@@ -1,3 +1,4 @@
+using AstraTerra.Client.Observation;
 using AstraTerra.Client.Rendering;
 using Xunit;
 
@@ -59,5 +60,36 @@ public sealed class MilkyWayVisibilityTests
         var opacity = MilkyWayVisibility.CalculateOpacity(1.0, 0.0, configuredBrightness: 50.0);
 
         Assert.Equal(1f, opacity);
+    }
+
+    [Theory]
+    [InlineData(1f)]
+    [InlineData(DeepSkyPlateVisibility.WideTelescopeFovMultiplier)]
+    public void The_Naked_Eye_And_The_Widest_Scope_Field_Keep_The_Whole_Band(float fovMultiplier)
+    {
+        Assert.Equal(1f, MilkyWayVisibility.CalculateZoomFade(fovMultiplier));
+    }
+
+    [Theory]
+    [InlineData(TelescopeObservationState.MaxZoomFovMultiplier)]
+    [InlineData(TelescopeObservationState.PrecisionMaxZoomFovMultiplier)]
+    [InlineData(DeepSkyPlateVisibility.FullGainField)]
+    public void Full_Zoom_Leaves_No_Map_Grain_Over_The_Plates(float fovMultiplier)
+    {
+        Assert.Equal(0f, MilkyWayVisibility.CalculateZoomFade(fovMultiplier));
+    }
+
+    [Theory]
+    [InlineData(1, 1f)]
+    [InlineData(2, 0.5f)]
+    [InlineData(3, 0f)]
+    [InlineData(4, 0f)]
+    [InlineData(5, 0f)]
+    public void The_Band_Is_Gone_By_The_Middle_Brass_Zoom_Step(int zoomStep, float expected)
+    {
+        var fade = MilkyWayVisibility.CalculateZoomFade(
+            TelescopeObservationState.GetFovMultiplier(zoomStep, TelescopeObservationState.MaxZoomStep));
+
+        Assert.Equal(expected, fade, precision: 4);
     }
 }
