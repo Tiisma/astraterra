@@ -219,6 +219,7 @@ public sealed class AstraTerraModSystem : ModSystem
         SkyDiscReadingState.Reset();
         StarPlateState.Reset();
         SkyDiscMeshes.Reset();
+        AstrolabeMeshes.Reset();
         SkyLyingState.Reset();
         clientApi = api;
         skyLyingController = new SkyLyingController();
@@ -298,6 +299,7 @@ public sealed class AstraTerraModSystem : ModSystem
         // projected onto the face when a catalog is available, and the rest of the instrument keeps
         // working if astronomy failed to load.
         SkyDiscMeshes.Install(api, catalog);
+        AstrolabeMeshes.Install(api);
         api.Event.RegisterRenderer(new MeasuredRenderer(new SkyDiscRenderer(api), "AstraTerraSkyDisc"), EnumRenderStage.Ortho, "AstraTerraSkyDisc");
 
         // Held open for the session: it draws nothing until a disc is raised, and it has to be an

@@ -1,7 +1,10 @@
 using AstraTerra.Astronomy;
 using AstraTerra.Client.Rendering;
 using AstraTerra.Observation;
+using Vintagestory.API.Client;
 using Vintagestory.API.Common;
+using Vintagestory.API.MathTools;
+using Vintagestory.GameContent;
 
 namespace AstraTerra.Items;
 
@@ -9,7 +12,7 @@ namespace AstraTerra.Items;
 /// Right click reads the sky. Sneak and right click cuts a new plate for wherever the instrument is
 /// standing — see <see cref="AstrolabeCalibrationPolicy"/> for why the plate has to be cut at all.
 /// </summary>
-public sealed class ItemAstrolabe : Item
+public sealed class ItemAstrolabe : Item, IContainedMeshSource
 {
     /// <summary>
     /// Which of the two interactions is running, decided once at the start.
@@ -29,6 +32,33 @@ public sealed class ItemAstrolabe : Item
     /// actually happened.
     /// </summary>
     private const string SightingFromAttribute = "astraterraAstrolabeSightingFrom";
+
+    /// <summary>
+    /// The model for this astrolabe on a shelf or in a display case, with its plate as it was cut.
+    /// Nothing back means a blank plate, which the item's own model already shows.
+    /// </summary>
+    public MeshData GenMesh(ItemSlot slot, ITextureAtlasAPI targetAtlas, BlockPos atBlockPos)
+        => AstrolabeMeshes.Active?.BuildDisplayMesh(
+            this,
+            AstrolabeCalibrationStore.ReadLatitude(slot?.Itemstack),
+            targetAtlas)!;
+
+    public string GetMeshCacheKey(ItemSlot slot)
+        => AstrolabeMeshes.CacheKey(this, AstrolabeCalibrationStore.ReadLatitude(slot?.Itemstack));
+
+    public override void OnBeforeRender(
+        ICoreClientAPI capi,
+        ItemStack itemstack,
+        EnumItemRenderTarget target,
+        ref ItemRenderInfo renderinfo)
+    {
+        base.OnBeforeRender(capi, itemstack, target, ref renderinfo);
+
+        if (AstrolabeMeshes.Active?.Get(this, AstrolabeCalibrationStore.ReadLatitude(itemstack)) is { } engraved)
+        {
+            renderinfo.ModelRef = engraved;
+        }
+    }
 
     public override void OnHeldInteractStart(
         ItemSlot slot,

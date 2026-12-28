@@ -316,7 +316,7 @@ South is at the top, east on the left. A plate cut in the southern hemisphere ha
 
 ### Cutting the plate
 
-A new astrolabe is blank: it reads **no plate** and will not place a star. Stand under open sky after dusk and sneak-hold right click for a few seconds while it sights the pole. The engraving appears line by line as it works. A roof overhead or a sky still too bright will stop it. You need nothing but the sky for this.
+A new astrolabe is blank: it reads **no plate** and will not place a star. Stand under open sky after dusk and sneak-hold right click for a few seconds while it sights the pole. The engraving appears line by line as it works. Once it is cut, the plate inside the instrument itself changes from bare metal to blue and gold, in your hand, on a shelf, or in a display case. A roof overhead or a sky still too bright will stop it. You need nothing but the sky for this.
 
 Afterwards every position it gives is for *that* latitude. Travel far enough and it starts reporting how far you have strayed; past about eight degrees it asks to be recut. Until then it is describing the sky over somewhere else. The clock is not engraved and follows you wherever you go.
 
