@@ -292,18 +292,31 @@ Recover a vanilla astrolabe from ruins, then combine it with a brass plate.
 
 ### How to use it
 
-Hold it in your main hand and a written constellation book in your off-hand, then hold right click to open the planning readout. The clock still shows if you hold no book.
+Hold it in your main hand and a written constellation book in your off-hand, then hold right click to raise the dial. The clock, the plate and the sun still show if you hold no book.
 
 - Middle click selects the next target: each constellation in the book, then the wanderers that book has picked out, then the comets.
 - Scroll forecasts an hour at a time.
 - Sneak and scroll forecasts seven days at a time.
 - Sneak and hold right click cuts or recuts the plate for where you are now.
 
-For the selected target it gives the compass direction, the angle above the horizon, whether it is rising or setting, how long until transit, and whether it is circumpolar or can never rise where the plate was cut.
+Under the dial, for the selected target, it gives the compass direction, the angle above the horizon, whether it is rising or sinking, and what it does next: when it rises or sets, and when it stands highest and how high. A target that never sets, or never rises where the plate was cut, says so.
+
+### Reading the dial
+
+The dial has two layers, like the real thing. The **plate** underneath is engraved for one latitude and never moves. The **star map** over it carries the figures in your book, and turns as time passes or as you scroll.
+
+- **Blue area:** the sky above your horizon. Anything outside it has set, or has not risen.
+- **Heavy gold line:** the horizon. The fine circles inside it are every 10 degrees up, closing on the point straight overhead.
+- **Bright figure and pointer:** the selected target. It is highest when the pointer reaches the line up the middle, on the side away from the pole.
+- **Gold dot:** the sun, riding on the ring it follows through the year. When it is outside the blue, it is night.
+- **Open ring at the edge:** the target lies too far beyond the equator for the plate to hold. The pointer still gives its direction, and the words are still right.
+- **Dashed red line:** the horizon where you are standing. It appears once you have carried the plate away from the latitude it was cut for.
+
+South is at the top, east on the left. A plate cut in the southern hemisphere has north at the top and turns the other way, as the sky there does.
 
 ### Cutting the plate
 
-A new astrolabe is blank: it reads **no plate** and will not place a star. Stand under open sky after dusk and sneak-hold right click for a few seconds while it sights the pole. A bar fills as it works. A roof overhead or a sky still too bright will stop it. You need nothing but the sky for this.
+A new astrolabe is blank: it reads **no plate** and will not place a star. Stand under open sky after dusk and sneak-hold right click for a few seconds while it sights the pole. The engraving appears line by line as it works. A roof overhead or a sky still too bright will stop it. You need nothing but the sky for this.
 
 Afterwards every position it gives is for *that* latitude. Travel far enough and it starts reporting how far you have strayed; past about eight degrees it asks to be recut. Until then it is describing the sky over somewhere else. The clock is not engraved and follows you wherever you go.
 

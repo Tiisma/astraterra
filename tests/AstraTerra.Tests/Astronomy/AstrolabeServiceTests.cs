@@ -306,6 +306,72 @@ public sealed class AstrolabeServiceTests
         Assert.InRange(reading.HoursUntilTransit, reading.SiderealCycleHours, reading.SiderealCycleHours + 1.0);
     }
 
+    /// <summary>
+    /// The times are only worth giving if the target is on the horizon when they come, going the
+    /// right way, and as high as promised when it peaks.
+    /// </summary>
+    [Theory]
+    [InlineData(45.0, 20.0, 0.0)]
+    [InlineData(45.0, -200.0, 8.0)]
+    [InlineData(-35.0, 100.0, -8.0)]
+    [InlineData(5.0, -60.0, 0.0)]
+    public void Rise_Set_And_Peak_Happen_When_The_Reading_Says(double latitude, double leadDeg, double driftDegPerDay)
+    {
+        const double totalDays = 3.25;
+        const int daysPerYear = 120;
+        const double hoursPerDay = 24;
+        var localSidereal = CelestialMath.GetVanillaAlignedLocalSiderealAngle(totalDays, daysPerYear, hoursPerDay);
+        var target = new AstrolabeTarget(
+            AstrolabeTargetKind.Comet,
+            "body",
+            "Body",
+            new DriftingEphemeris(localSidereal + leadDeg, driftDegPerDay, totalDays),
+            StarCount: 0);
+
+        var reading = AstrolabeService.Read(target, latitude, totalDays, daysPerYear, hoursPerDay, 0);
+
+        Assert.Equal(0.0, AltitudeAfter(reading.HoursUntilRise!.Value), 2);
+        Assert.True(AltitudeAfter(reading.HoursUntilRise.Value + 0.2) > 0);
+        Assert.Equal(0.0, AltitudeAfter(reading.HoursUntilSet!.Value), 2);
+        Assert.True(AltitudeAfter(reading.HoursUntilSet.Value + 0.2) < 0);
+        Assert.Equal(reading.TransitAltitudeDeg, AltitudeAfter(reading.HoursUntilTransit), 2);
+
+        double AltitudeAfter(double hours)
+            => AstrolabeService.Read(target, latitude, totalDays + (hours / hoursPerDay), daysPerYear, hoursPerDay, 0).AltitudeDeg;
+    }
+
+    [Theory]
+    [InlineData(60.0, 80.0)]
+    [InlineData(60.0, -80.0)]
+    [InlineData(-60.0, -80.0)]
+    [InlineData(90.0, 10.0)]
+    public void A_Target_That_Never_Meets_The_Horizon_Has_No_Rise_Or_Set(double latitude, double declination)
+    {
+        var reading = AstrolabeService.Read(Target("Pole", 40, declination), latitude, 1.5, 120, 24, 0);
+
+        Assert.NotEqual(AstrolabeHorizonClass.Normal, reading.HorizonClass);
+        Assert.Null(reading.HoursUntilRise);
+        Assert.Null(reading.HoursUntilSet);
+    }
+
+    [Fact]
+    public void A_Drawn_Figure_Keeps_Its_Lines_And_Skips_Stars_The_Catalog_Lacks()
+    {
+        var journal = new ConstellationJournal();
+        journal.CreateFromEdges((1, 2), (2, 99));
+        var catalog = new StarCatalog(
+            [
+                new StarCatalogEntry(1, 350, 10, 1, null, true),
+                new StarCatalogEntry(2, 10, 30, 2, null, true)
+            ],
+            []);
+
+        var line = Assert.Single(Assert.Single(AstrolabeService.BuildTargets(journal, catalog)).Figure);
+
+        Assert.Equal(new EquatorialCoordinates(350, 10), line.Start);
+        Assert.Equal(new EquatorialCoordinates(10, 30), line.End);
+    }
+
     private sealed class DriftingEphemeris(double rightAscensionDeg, double degreesPerDay, double epochDays)
         : ISkyEphemeris
     {

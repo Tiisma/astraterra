@@ -51,6 +51,9 @@ public sealed record AstrolabeTarget(
     string Provenance = "",
     ObservationConfidence Confidence = ObservationConfidence.None)
 {
+    /// <summary>The recorded lines of a figure, to draw it by. Empty for anything that is a single point.</summary>
+    public IReadOnlyList<AstrolabeFigureLine> Figure { get; init; } = [];
+
     /// <summary>A target that does not move, which is every target the astrolabe used to have.</summary>
     public static AstrolabeTarget Fixed(
         AstrolabeTargetKind kind,
@@ -68,7 +71,13 @@ public sealed record AstrolabeTarget(
             starCount);
 }
 
+/// <summary>One line of a recorded figure, star to star.</summary>
+public readonly record struct AstrolabeFigureLine(EquatorialCoordinates Start, EquatorialCoordinates End);
+
 /// <param name="Coordinates">Where the target was at the moment read, which for a planet is not where it will be.</param>
+/// <param name="TransitAltitudeDeg">How high it stands at that next transit. Negative when it never rises.</param>
+/// <param name="HoursUntilRise">Null when it does not cross the horizon: it never sets, or never rises.</param>
+/// <param name="HoursUntilSet">Null on the same terms as <paramref name="HoursUntilRise"/>.</param>
 public sealed record AstrolabeReading(
     AstrolabeTarget Target,
     EquatorialCoordinates Coordinates,
@@ -77,14 +86,17 @@ public sealed record AstrolabeReading(
     AstrolabeMotionState MotionState,
     AstrolabeHorizonClass HorizonClass,
     double HoursUntilTransit,
-    double SiderealCycleHours);
+    double SiderealCycleHours,
+    double TransitAltitudeDeg,
+    double? HoursUntilRise,
+    double? HoursUntilSet);
 
 public static class AstrolabeService
 {
     private const double MotionSampleHours = 0.05;
     private const double CulminationWindowHours = 0.5;
 
-    /// <summary>Re-solves of the transit against the ephemeris. See <see cref="SolveHoursUntilTransit"/>.</summary>
+    /// <summary>Re-solves of the transit against the ephemeris. See <see cref="SolveHoursUntil"/>.</summary>
     private const int TransitSolvePasses = 4;
 
     /// <summary>A correction smaller than this, in hours, ends the solve early. About a world second.</summary>
@@ -113,10 +125,20 @@ public static class AstrolabeService
                 ConstellationBookService.FormatDisplayName(record),
                 AverageCircularDegrees(stars.Select(star => star.RightAscensionDeg)),
                 stars.Average(star => star.DeclinationDeg),
-                stars.Count));
+                stars.Count) with
+            {
+                Figure = record.Edges
+                    .Where(edge => catalog.StarsByHip.ContainsKey(edge.A) && catalog.StarsByHip.ContainsKey(edge.B))
+                    .Select(edge => new AstrolabeFigureLine(
+                        Position(catalog.StarsByHip[edge.A]),
+                        Position(catalog.StarsByHip[edge.B])))
+                    .ToList()
+            });
         }
 
         return targets;
+
+        static EquatorialCoordinates Position(StarCatalogEntry star) => new(star.RightAscensionDeg, star.DeclinationDeg);
     }
 
     /// <summary>
@@ -219,7 +241,8 @@ public static class AstrolabeService
         var rotationRateDegPerHour = SiderealRotationRateDegPerHour(daysPerYear, hoursPerDay);
         var siderealCycleHours = 360.0 / rotationRateDegPerHour;
 
-        var hoursUntilTransit = SolveHoursUntilTransit(
+        double? Solve(Func<double, double?> hourAngleAt) => SolveHoursUntil(
+            hourAngleAt,
             target,
             equatorial,
             localSiderealDeg,
@@ -228,6 +251,11 @@ public static class AstrolabeService
             hoursPerDay,
             longitudeDeg,
             rotationRateDegPerHour);
+
+        var hoursUntilTransit = Solve(_ => 0.0)!.Value;
+        var transitDeclinationDeg = target.Ephemeris.PositionAt(totalDays + (hoursUntilTransit / hoursPerDay)).DeclinationDeg;
+        var hoursUntilRise = Solve(declinationDeg => -HorizonHourAngleDeg(latitudeDeg, declinationDeg));
+        var hoursUntilSet = Solve(declinationDeg => HorizonHourAngleDeg(latitudeDeg, declinationDeg));
 
         var motionState = ClassifyMotion(
             target,
@@ -249,7 +277,22 @@ public static class AstrolabeService
             motionState,
             horizonClass,
             hoursUntilTransit,
-            siderealCycleHours);
+            siderealCycleHours,
+            90.0 - Math.Abs(latitudeDeg - transitDeclinationDeg),
+            hoursUntilRise,
+            hoursUntilSet);
+    }
+
+    /// <summary>
+    /// How far either side of the meridian a body at this declination meets the horizon, or null when
+    /// its circle never touches it.
+    /// </summary>
+    public static double? HorizonHourAngleDeg(double latitudeDeg, double declinationDeg)
+    {
+        var latitude = latitudeDeg * Math.PI / 180.0;
+        var declination = declinationDeg * Math.PI / 180.0;
+        var cosine = -(Math.Sin(latitude) * Math.Sin(declination)) / (Math.Cos(latitude) * Math.Cos(declination));
+        return Math.Abs(cosine) < 1.0 ? Math.Acos(cosine) * 180.0 / Math.PI : null;
     }
 
     public static string CompassPoint(double azimuthDeg)
@@ -307,9 +350,13 @@ public static class AstrolabeService
     }
 
     /// <summary>
-    /// Hours until the target next crosses the meridian, solved against where it will be then
-    /// rather than where it is now.
+    /// Hours until the target next reaches an hour angle, solved against where it will be then
+    /// rather than where it is now. Zero is the meridian; rising and setting lie either side of it.
     /// </summary>
+    /// <param name="hourAngleAt">
+    /// The hour angle wanted for a body at a given declination, or null where there is none, which
+    /// makes the whole answer null.
+    /// </param>
     /// <remarks>
     /// <para>
     /// The first estimate holds the right ascension fixed, which is exact for a recorded figure and
@@ -328,7 +375,8 @@ public static class AstrolabeService
     /// lands within a second. A fixed target agrees with itself on the first pass and stops there.
     /// </para>
     /// </remarks>
-    private static double SolveHoursUntilTransit(
+    private static double? SolveHoursUntil(
+        Func<double, double?> hourAngleAt,
         AstrolabeTarget target,
         EquatorialCoordinates equatorial,
         double localSiderealDeg,
@@ -338,19 +386,31 @@ public static class AstrolabeService
         double longitudeDeg,
         double rotationRateDegPerHour)
     {
-        var hours = CelestialMath.NormalizeDegrees(equatorial.RightAscensionDeg - localSiderealDeg)
+        if (hourAngleAt(equatorial.DeclinationDeg) is not { } firstHourAngleDeg)
+        {
+            return null;
+        }
+
+        var hours = CelestialMath.NormalizeDegrees(equatorial.RightAscensionDeg + firstHourAngleDeg - localSiderealDeg)
             / rotationRateDegPerHour;
 
         for (var pass = 0; pass < TransitSolvePasses; pass++)
         {
-            var transitDays = totalDays + (hours / hoursPerDay);
+            var eventDays = totalDays + (hours / hoursPerDay);
             var siderealDeg = CelestialMath.GetVanillaAlignedLocalSiderealAngle(
-                transitDays,
+                eventDays,
                 daysPerYear,
                 hoursPerDay,
                 longitudeDeg);
-            var rightAscensionDeg = target.Ephemeris.PositionAt(transitDays).RightAscensionDeg;
-            var correction = CelestialMath.ShortestAngularDistanceDegrees(siderealDeg, rightAscensionDeg)
+            var position = target.Ephemeris.PositionAt(eventDays);
+            if (hourAngleAt(position.DeclinationDeg) is not { } hourAngleDeg)
+            {
+                return null;
+            }
+
+            var correction = CelestialMath.ShortestAngularDistanceDegrees(
+                    siderealDeg,
+                    position.RightAscensionDeg + hourAngleDeg)
                 / rotationRateDegPerHour;
             hours = Math.Max(0.0, hours + correction);
             if (Math.Abs(correction) < TransitToleranceHours)
