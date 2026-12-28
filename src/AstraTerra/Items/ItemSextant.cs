@@ -6,6 +6,14 @@ namespace AstraTerra.Items;
 
 public sealed class ItemSextant : Item
 {
+    private SextantOptics optics = SextantOptics.Brass;
+
+    public override void OnLoaded(ICoreAPI api)
+    {
+        base.OnLoaded(api);
+        optics = SextantOptics.OfInstrument(this);
+    }
+
     /// <summary>Keeps the instrument out of its own view. The engine skips a held item with no model.</summary>
     public override void OnBeforeRender(
         ICoreClientAPI capi,
@@ -33,7 +41,7 @@ public sealed class ItemSextant : Item
         handling = EnumHandHandling.PreventDefault;
         if (LocalObservationGate.IsLocalPlayerInteraction(byEntity))
         {
-            SextantReadingState.Begin();
+            SextantReadingState.Begin(optics);
         }
     }
 
@@ -46,7 +54,7 @@ public sealed class ItemSextant : Item
     {
         if (LocalObservationGate.IsLocalPlayerInteraction(byEntity))
         {
-            SextantReadingState.Begin();
+            SextantReadingState.Begin(optics);
         }
         return true;
     }

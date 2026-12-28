@@ -21,7 +21,7 @@ public sealed class SextantReadingStateTests
     [Fact]
     public void Reset_Ends_Reading_And_Restores_Angle_Only_Mode()
     {
-        SextantReadingState.Begin();
+        SextantReadingState.Begin(SextantOptics.Brass);
         SextantReadingState.CycleGridMode();
 
         SextantReadingState.Reset();

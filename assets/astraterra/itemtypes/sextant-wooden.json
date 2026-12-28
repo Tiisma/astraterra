@@ -1,0 +1,49 @@
+{
+  "code": "sextant-wooden",
+  "class": "AstraTerra.Items.ItemSextant",
+  "attributes": {
+    "displaycaseable": true,
+    "shelvable": true,
+    "sightingResolutionDeg": 1,
+    "sextant": { "field": 1, "drumStepArcmin": 60, "contactArcmin": 60, "shades": [] }
+  },
+  "shape": { "base": "item/sextant-wooden" },
+  "textures": {
+    "frame": { "base": "game:block/wood/debarked/pine" },
+    "metal": { "base": "game:block/wood/debarked/walnut" },
+    "silver": { "base": "game:item/resource/ungraded/smokyquartz" },
+    "scale": { "base": "game:block/wood/debarked/birch" },
+    "dark": { "base": "game:block/wood/debarked/mahogany" },
+    "wood": { "base": "game:block/wood/debarked/pine" },
+    "glass": { "base": "game:item/resource/ungraded/clearquartz" }
+  },
+  "maxstacksize": 1,
+  "creativeinventory": {
+    "general": ["*"],
+    "items": ["*"],
+    "tools": ["*"],
+    "astraterra": ["*"]
+  },
+  "materialDensity": 500,
+  "heldPriorityInteract": true,
+  "heldTpHitAnimation": "breaktool",
+  "guiTransform": {
+    "rotate": false,
+    "translation": { "x": 0, "y": 0, "z": 0 },
+    "rotation": { "x": -15, "y": -25, "z": 180 },
+    "origin": { "x": 0.525, "y": 0.49, "z": 0.54 },
+    "scale": 2.1
+  },
+  "tpHandTransform": {
+    "translation": { "x": -0.926, "y": -0.782, "z": -0.679 },
+    "rotation": { "x": -1, "y": 177.8, "z": 47.1 },
+    "origin": { "x": 0.5, "y": 0.5, "z": 0.5 },
+    "scale": 0.62
+  },
+  "groundTransform": {
+    "translation": { "x": 0, "y": 0, "z": 0 },
+    "rotation": { "x": -90, "y": 0, "z": 0 },
+    "origin": { "x": 0.5, "y": 0.5, "z": 0.5 },
+    "scale": 3
+  }
+}

@@ -611,7 +611,9 @@ public sealed class AstraTerraModSystem : ModSystem
         // The drum is the sextant's fine adjustment: turning it up opens the arm.
         if (SextantReadingState.IsSighting)
         {
-            SextantReadingState.MoveArm(SextantReadingState.Sight.TurnDrum(args.DeltaYInt > 0 ? 1 : -1));
+            SextantReadingState.MoveArm(SextantReadingState.Sight.TurnDrum(
+                args.DeltaYInt > 0 ? 1 : -1,
+                SextantReadingState.Optics.DrumStepDeg));
             args.SetHandled(true);
             return;
         }

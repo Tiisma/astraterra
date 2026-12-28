@@ -19,8 +19,7 @@ namespace AstraTerra.Client.Rendering;
 /// </remarks>
 public sealed class SextantViewRenderer : IRenderer
 {
-    private const string Hint = "Hold left and pull down: bring the body to the horizon    ·    Scroll: fine drum"
-        + "    ·    Middle: grid    ·    Ctrl + middle: shade    ·    Sneak: write down";
+    private const int HintWidth = 280;
     private const int ArcSegments = 64;
     private const int DirectView = 0;
     private const int MirrorView = 1;
@@ -37,6 +36,7 @@ public sealed class SextantViewRenderer : IRenderer
     private LoadedTexture frameTexture;
     private LoadedTexture whiteTexture;
     private LoadedTexture? hintTexture;
+    private SextantOptics? hintOptics;
     private SextantEyepiece frameAperture;
     private float verticalFocalTerm;
 
@@ -201,6 +201,7 @@ public sealed class SextantViewRenderer : IRenderer
         DrawHalf(DirectView, aperture, White);
         var (red, green, blue) = SextantShades.Transmission(SextantReadingState.Shade);
         DrawHalf(MirrorView, aperture, new Vec4f(red, green, blue, 1f));
+        DrawDensity(aperture, SextantShades.Density(SextantReadingState.Shade));
 
         DrawHorizonLine(aperture);
         var size = aperture.Size;
@@ -215,7 +216,29 @@ public sealed class SextantViewRenderer : IRenderer
         DrawHint(aperture);
     }
 
-    private void DrawHalf(int half, SextantEyepiece aperture, Vec4f tint)
+    /// <summary>Multiplies the mirrored half by its own picture until the glass is as dense as it should be.</summary>
+    private void DrawDensity(SextantEyepiece aperture, int density)
+    {
+        if (density <= 1)
+        {
+            return;
+        }
+
+        // The engine's own multiply mode only darkens by alpha; this one scales what is there by what is drawn.
+        GL.BlendFuncSeparate(
+            BlendingFactorSrc.DstColor,
+            BlendingFactorDest.Zero,
+            BlendingFactorSrc.Zero,
+            BlendingFactorDest.One);
+        for (var layer = 1; layer < density; layer++)
+        {
+            DrawHalf(MirrorView, aperture, White, 997f + (0.1f * layer));
+        }
+
+        api.Render.GlToggleBlend(true);
+    }
+
+    private void DrawHalf(int half, SextantEyepiece aperture, Vec4f tint, float z = 997f)
     {
         var view = taken[half] ? half : 1 - half;
         if (!taken[view])
@@ -233,7 +256,7 @@ public sealed class SextantViewRenderer : IRenderer
             (aperture.Height - side) / 2f,
             side,
             side,
-            997f,
+            z,
             tint);
     }
 
@@ -265,17 +288,49 @@ public sealed class SextantViewRenderer : IRenderer
             HorizonColor);
     }
 
+    /// <summary>
+    /// Beside the eyepiece. Along the bottom the game's hotbar and status bars are drawn over
+    /// whatever is there; the readout has the top.
+    /// </summary>
     private void DrawHint(SextantEyepiece aperture)
     {
-        hintTexture ??= api.Gui.TextTexture.GenTextTexture(
-            Hint,
-            new CairoFont(15, GuiStyle.StandardFontName, ColorUtil.WhiteArgbDouble, ColorUtil.BlackArgbDouble),
-            null);
+        if (hintTexture is null || hintOptics != SextantReadingState.Optics)
+        {
+            hintTexture?.Dispose();
+            hintOptics = SextantReadingState.Optics;
+            hintTexture = api.Gui.TextTexture.GenTextTexture(
+                HintText(hintOptics),
+                new CairoFont(15, GuiStyle.StandardFontName, ColorUtil.WhiteArgbDouble, ColorUtil.BlackArgbDouble),
+                (int)GuiElement.scaled(HintWidth),
+                new TextBackground { Padding = 8, Radius = 4, FillColor = [0, 0, 0, 0.6], BorderWidth = 0 });
+        }
+
         api.Render.Render2DLoadedTexture(
             hintTexture,
-            (aperture.Width - hintTexture.Width) / 2f,
-            aperture.Height - hintTexture.Height - 14f,
+            HintLeft(aperture, hintTexture.Width),
+            (aperture.Height - hintTexture.Height) / 2f,
             1000f);
+    }
+
+    /// <summary>Centred in the black to the left of the view, or against the edge where there is not enough of it.</summary>
+    public static float HintLeft(SextantEyepiece aperture, float hintWidth)
+        => Math.Max(8f, (((aperture.Width - aperture.Size) / 2f) - hintWidth) / 2f);
+
+    public static string HintText(SextantOptics optics)
+    {
+        var lines = new List<string>
+        {
+            "Hold left, pull down: bring the body to the horizon",
+            $"Scroll: turn the arm {optics.DrumStepDeg * 60.0:0.#}′",
+            "Middle: grid"
+        };
+        if (optics.Shades.Count > 0)
+        {
+            lines.Add("Ctrl + middle: shade glass");
+        }
+
+        lines.Add("Sneak: write it down");
+        return string.Join("\n\n", lines);
     }
 
     private void EnsureFrame(SextantEyepiece aperture)

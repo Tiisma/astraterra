@@ -32,6 +32,7 @@ public sealed class SextantReadingRenderer : IRenderer
     private string? readingText;
     private bool sneakWasDown;
     private bool sneakPressed;
+    private SightedBody? sightedSun;
 
     /// <param name="catalog">Null when the star catalog failed to load. Sun and moon sighting still works.</param>
     /// <param name="planetCatalog">Null when the planet catalog failed to load. Everything else still sights.</param>
@@ -99,7 +100,9 @@ public sealed class SextantReadingRenderer : IRenderer
 
         if (api.World.Player.Entity.Controls.CtrlKey)
         {
-            api.ShowChatMessage($"Sextant shade: {FormatShade(SextantReadingState.CycleShade())}");
+            api.ShowChatMessage(SextantReadingState.Optics.Shades.Count == 0
+                ? "This sextant has no shade glasses."
+                : $"Sextant shade: {FormatShade(SextantReadingState.CycleShade())}");
             args.Handled = true;
             return;
         }
@@ -159,18 +162,25 @@ public sealed class SextantReadingRenderer : IRenderer
         var target = FindTargetBody(CollectSightableBodies(), horizonOffset);
         if (target is null)
         {
-            var bodies = CanSightStars()
-                ? "a star, the sun, or the moon"
-                : nearBodies.Bodies.Count > 0
-                    ? "the sun, the moon, or a body overhead"
-                    : "the sun or the moon";
+            var bodies = SextantReadingState.Shade == SextantShade.Sun ? "the sun"
+                : CanSightStars() ? "a star or the moon"
+                : nearBodies.Bodies.Count > 0 ? "the moon or a body overhead"
+                : "the moon";
             status = $"{arm} — bring {bodies} down to the line";
+            return null;
+        }
+
+        if (!SextantShades.CanRead(SextantReadingState.Shade, ReferenceEquals(target, sightedSun)))
+        {
+            status = SextantReadingState.Optics.Shades.Contains(SextantShade.Sun)
+                ? $"{arm} — the sun is too bright, swing in the sun filter (Ctrl + middle)"
+                : $"{arm} — the sun is too bright to read without a sun filter";
             return null;
         }
 
         // Nothing is read until the body touches the horizon. Once it does, the angle is the body's
         // own rather than the arm's, so a steady hand is never what a fixed star appears to move by.
-        if (!sight.IsInContact(target.AltitudeDeg))
+        if (!sight.IsInContact(target.AltitudeDeg, SextantReadingState.Optics.ContactDeg))
         {
             status = sight.GapDeg(target.AltitudeDeg) > 0
                 ? $"{arm} — {target.DisplayName} is above the line, open the arm"
@@ -252,7 +262,8 @@ public sealed class SextantReadingRenderer : IRenderer
 
     /// <summary>
     /// The sun and moon come straight from Vintage Story, so the sextant measures the bodies the
-    /// game actually draws. The sun is sightable whenever it is up; the moon must also have a lit
+    /// game actually draws. The sun is a target whenever it is up,
+    /// though only the sun filter lets it be read; the moon must also have a lit
     /// phase, which keeps daylight crescents sightable without offering the invisible new moon.
     /// Only the star catalog needs a dark sky.
     /// </summary>
@@ -269,9 +280,16 @@ public sealed class SextantReadingRenderer : IRenderer
 
         var sunVector = calendar.GetSunPosition(position.XYZ, calendar.TotalDays);
         var sun = SkyBodyModel.FromWorldDirection("Sun", sunVector.X, sunVector.Y, sunVector.Z);
+        sightedSun = sun;
         if (sun is not null && sun.AltitudeDeg > 0)
         {
             yield return sun;
+        }
+
+        // Nothing else is bright enough to be seen through the sun filter.
+        if (SextantReadingState.Shade == SextantShade.Sun)
+        {
+            yield break;
         }
 
         var longitude = ObserverLongitude.ForObserver(position.X, api.World);
@@ -486,7 +504,8 @@ public sealed class SextantReadingRenderer : IRenderer
         {
             SextantShade.Red => "red glass",
             SextantShade.Green => "green glass",
-            SextantShade.Smoke => "smoked glass, for the sun",
+            SextantShade.Smoke => "smoked glass",
+            SextantShade.Sun => "sun filter",
             _ => "none"
         };
 

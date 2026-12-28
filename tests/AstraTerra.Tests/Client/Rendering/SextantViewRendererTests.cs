@@ -55,4 +55,26 @@ public sealed class SextantViewRendererTests
         Assert.Equal(255, Alpha(10, 200));
         Assert.Equal(0, Alpha(0, 0));
     }
+
+    /// <summary>The hotbar and status bars are drawn over the bottom of the screen, and hid this once.</summary>
+    [Theory]
+    [InlineData(1920, 1080)]
+    [InlineData(1280, 720)]
+    [InlineData(2560, 1080)]
+    public void Hint_Fits_In_The_Margin_Beside_The_View(int width, int height)
+    {
+        var aperture = new SextantEyepiece(width, height);
+        const float hintWidth = 296f;
+        var left = SextantViewRenderer.HintLeft(aperture, hintWidth);
+
+        Assert.True(left >= 8f);
+        Assert.True(left + hintWidth <= (width - aperture.Size) / 2f);
+    }
+
+    [Fact]
+    public void Hint_Offers_Shades_Only_Where_There_Are_Some()
+    {
+        Assert.Contains("shade", SextantViewRenderer.HintText(SextantOptics.Brass));
+        Assert.DoesNotContain("shade", SextantViewRenderer.HintText(SextantOptics.Brass with { Shades = [] }));
+    }
 }

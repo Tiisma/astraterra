@@ -9,6 +9,9 @@ public static class SextantReadingState
     public static SextantSight Sight { get; private set; }
     public static SextantShade Shade { get; private set; } = SextantShade.Clear;
 
+    /// <summary>The sextant being looked through, or the last one that was.</summary>
+    public static SextantOptics Optics { get; private set; } = SextantOptics.Brass;
+
     /// <summary>True while the eyepiece is on screen. Settled once a frame, before the camera is.</summary>
     public static bool IsSighting { get; private set; }
 
@@ -19,14 +22,19 @@ public static class SextantReadingState
     /// <remarks>With the arm at zero both sight lines are the same one, so every frame serves both.</remarks>
     public static bool ShowsMirror => IsMirrorFrame || Sight.ArmDeg <= 0.0;
 
-    public static float FieldMultiplier => IsSighting ? SextantSight.Field : 1f;
+    public static float FieldMultiplier => IsSighting ? Optics.Field : 1f;
 
     /// <summary>Raising the instrument starts with the arm at zero. Holding it up leaves the arm alone.</summary>
-    public static void Begin()
+    public static void Begin(SextantOptics optics)
     {
         if (!IsReading)
         {
             Sight = default;
+            Optics = optics;
+            if (!optics.Shades.Contains(Shade))
+            {
+                Shade = SextantShade.Clear;
+            }
         }
 
         IsReading = true;
@@ -46,7 +54,7 @@ public static class SextantReadingState
         IsMirrorFrame = sighting && mirror;
     }
 
-    public static SextantShade CycleShade() => Shade = SextantShades.Next(Shade);
+    public static SextantShade CycleShade() => Shade = Optics.NextShade(Shade);
 
     public static SkyGridMode CycleGridMode()
     {
@@ -67,5 +75,6 @@ public static class SextantReadingState
         GridMode = SkyGridMode.None;
         Sight = default;
         Shade = SextantShade.Clear;
+        Optics = SextantOptics.Brass;
     }
 }

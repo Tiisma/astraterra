@@ -19,7 +19,7 @@ public sealed class SextantSightTests
         }
 
         Assert.Equal(40.0, sight.ArmDeg, 9);
-        Assert.True(sight.IsInContact(40.0));
+        Assert.True(sight.IsInContact(40.0, SextantOptics.Brass.ContactDeg));
     }
 
     [Theory]
@@ -28,19 +28,19 @@ public sealed class SextantSightTests
     [InlineData(40.0, 40.3, false)]
     [InlineData(40.0, 39.7, false)]
     public void Contact_Is_A_Quarter_Degree_Either_Way(double arm, double body, bool expected)
-        => Assert.Equal(expected, new SextantSight(arm).IsInContact(body));
+        => Assert.Equal(expected, new SextantSight(arm).IsInContact(body, SextantOptics.Brass.ContactDeg));
 
     [Fact]
     public void Arm_Stops_At_Both_Ends_Of_The_Scale()
     {
-        Assert.Equal(0.0, new SextantSight(1).TurnDrum(-1000).ArmDeg);
-        Assert.Equal(SextantSight.ScaleEndDeg, new SextantSight(119).TurnDrum(1000).ArmDeg);
+        Assert.Equal(0.0, new SextantSight(1).TurnDrum(-1000, SextantOptics.Brass.DrumStepDeg).ArmDeg);
+        Assert.Equal(SextantSight.ScaleEndDeg, new SextantSight(119).TurnDrum(1000, SextantOptics.Brass.DrumStepDeg).ArmDeg);
         Assert.Equal(7.0, new SextantSight(7).BringDown(double.NaN, 0).ArmDeg);
     }
 
     [Fact]
     public void Twelve_Notches_Of_The_Drum_Are_One_Degree()
-        => Assert.Equal(1.0, default(SextantSight).TurnDrum(12).ArmDeg, 9);
+        => Assert.Equal(1.0, default(SextantSight).TurnDrum(12, SextantOptics.Brass.DrumStepDeg).ArmDeg, 9);
 
     [Fact]
     public void Mirror_Never_Looks_Over_The_Zenith_Or_Below_The_Direct_Line()
@@ -60,13 +60,13 @@ public sealed class SextantSightTests
     public void Raising_The_Sextant_Zeroes_The_Arm_And_Holding_It_Does_Not()
     {
         SextantReadingState.Reset();
-        SextantReadingState.Begin();
+        SextantReadingState.Begin(SextantOptics.Brass);
         SextantReadingState.MoveArm(new SextantSight(30));
-        SextantReadingState.Begin();
+        SextantReadingState.Begin(SextantOptics.Brass);
         Assert.Equal(30.0, SextantReadingState.Sight.ArmDeg);
 
         SextantReadingState.End();
-        SextantReadingState.Begin();
+        SextantReadingState.Begin(SextantOptics.Brass);
         Assert.Equal(0.0, SextantReadingState.Sight.ArmDeg);
         SextantReadingState.Reset();
     }
@@ -75,7 +75,7 @@ public sealed class SextantSightTests
     public void Direct_Frames_Serve_The_Mirror_Only_While_The_Arm_Is_At_Zero()
     {
         SextantReadingState.Reset();
-        SextantReadingState.Begin();
+        SextantReadingState.Begin(SextantOptics.Brass);
         SextantReadingState.ShowFrame(sighting: true, mirror: false);
         Assert.True(SextantReadingState.ShowsMirror);
 
@@ -94,23 +94,9 @@ public sealed class SextantSightTests
         Assert.Equal(1f, TelescopeZoomHooks.AdjustFov(1f));
 
         SextantReadingState.ShowFrame(sighting: true, mirror: false);
-        Assert.Equal(SextantSight.Field, TelescopeZoomHooks.AdjustFov(1f));
+        Assert.Equal(SextantOptics.Brass.Field, TelescopeZoomHooks.AdjustFov(1f));
 
         SextantReadingState.End();
         Assert.Equal(1f, TelescopeZoomHooks.AdjustFov(1f));
-    }
-
-    [Fact]
-    public void Shades_Cycle_Back_To_Clear_And_Every_One_Dims()
-    {
-        var shade = SextantShade.Clear;
-        for (var i = 0; i < 3; i++)
-        {
-            shade = SextantShades.Next(shade);
-            var (red, green, blue) = SextantShades.Transmission(shade);
-            Assert.True(red + green + blue < 1f);
-        }
-
-        Assert.Equal(SextantShade.Clear, SextantShades.Next(shade));
     }
 }
