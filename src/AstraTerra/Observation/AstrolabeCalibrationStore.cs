@@ -24,6 +24,9 @@ public static class AstrolabeCalibrationStore
     /// <summary>The world day the plate was cut, kept for the HUD rather than for any calculation.</summary>
     public const string DayAttribute = "astraterraPlateDay";
 
+    /// <summary>Everything that makes up an engraving, which moves together or not at all.</summary>
+    private static readonly string[] EngravingAttributes = [LatitudeAttribute, DayAttribute];
+
     public static bool IsCalibrated(ITreeAttribute? attributes)
         => attributes?.HasAttribute(LatitudeAttribute) == true;
 
@@ -70,23 +73,35 @@ public static class AstrolabeCalibrationStore
         ArgumentNullException.ThrowIfNull(first);
         ArgumentNullException.ThrowIfNull(second);
 
-        foreach (var key in (string[])[LatitudeAttribute, DayAttribute])
+        foreach (var key in EngravingAttributes)
         {
             var (fromFirst, fromSecond) = (first[key], second[key]);
             Put(first, key, fromSecond);
             Put(second, key, fromFirst);
         }
+    }
 
-        static void Put(ITreeAttribute attributes, string key, IAttribute? value)
+    /// <summary>Engraves one stack as another is, blank included, and leaves everything else on it alone.</summary>
+    public static void Copy(ITreeAttribute from, ITreeAttribute to)
+    {
+        ArgumentNullException.ThrowIfNull(from);
+        ArgumentNullException.ThrowIfNull(to);
+
+        foreach (var key in EngravingAttributes)
         {
-            if (value is null)
-            {
-                attributes.RemoveAttribute(key);
-            }
-            else
-            {
-                attributes[key] = value;
-            }
+            Put(to, key, from[key]?.Clone());
+        }
+    }
+
+    private static void Put(ITreeAttribute attributes, string key, IAttribute? value)
+    {
+        if (value is null)
+        {
+            attributes.RemoveAttribute(key);
+        }
+        else
+        {
+            attributes[key] = value;
         }
     }
 

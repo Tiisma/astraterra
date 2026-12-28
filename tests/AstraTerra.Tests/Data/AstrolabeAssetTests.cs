@@ -84,6 +84,36 @@ public sealed class AstrolabeAssetTests
         Assert.Equal("astraterra:calibrated-astrolabe", output.GetProperty("code").GetString());
     }
 
+    /// <summary>One ingot is 42 voxels, and the game lets a helve hammer work any recipe named "plate".</summary>
+    [Fact]
+    public void A_Plate_Is_Forged_By_Hand_From_A_Single_Brass_Ingot()
+    {
+        using var recipe = Json("recipes/smithing/astrolabe-plate.json");
+        var root = recipe.RootElement;
+        var layer = Assert.Single(root.GetProperty("pattern").EnumerateArray())
+            .EnumerateArray().Select(row => row.GetString()!).ToArray();
+
+        Assert.Equal("game:ingot-brass", root.GetProperty("ingredient").GetProperty("code").GetString());
+        Assert.Equal("astraterra:astrolabe-plate", root.GetProperty("output").GetProperty("code").GetString());
+        Assert.NotEqual("plate", root.GetProperty("name").GetString());
+        Assert.Single(layer.Select(row => row.Length).Distinct());
+        Assert.InRange(layer.Sum(row => row.Count(voxel => voxel == '#')), 1, 42);
+    }
+
+    [Theory]
+    [InlineData("calibrated-astrolabe", "game:metalplate-brass")]
+    [InlineData("calibrated-astrolabe-plate", "astraterra:astrolabe-plate")]
+    public void Either_Plate_Restores_A_Ruined_Astrolabe(string recipe, string plate)
+    {
+        using var document = Json($"recipes/grid/{recipe}.json");
+        var root = document.RootElement;
+
+        Assert.Equal(plate, root.GetProperty("ingredients").GetProperty("P").GetProperty("code").GetString());
+        Assert.Equal("astrolabe", root.GetProperty("ingredients").GetProperty("A")
+            .GetProperty("attributes").GetProperty("type").GetString());
+        Assert.Equal("astraterra:calibrated-astrolabe", root.GetProperty("output").GetProperty("code").GetString());
+    }
+
     private static string Assets => Path.Combine(RepositoryRoot, "assets/astraterra");
 
     private static JsonDocument Json(string path) => JsonDocument.Parse(File.ReadAllText(Path.Combine(Assets, path)));

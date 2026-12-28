@@ -59,6 +59,24 @@ public sealed class ItemAstrolabe : ItemPlateHolder
         op.SourceSlot.MarkDirty();
     }
 
+    /// <summary>
+    /// An astrolabe made with a plate is made with that plate, engraving and all.
+    /// </summary>
+    /// <remarks>
+    /// Not the recipe's own copyAttributesFrom, which takes every attribute: a plate straight off the
+    /// anvil would pass on its heat.
+    /// </remarks>
+    public override void OnCreatedByCrafting(ItemSlot[] allInputSlots, ItemSlot outputSlot, IRecipeBase byRecipe)
+    {
+        base.OnCreatedByCrafting(allInputSlots, outputSlot, byRecipe);
+
+        var plate = allInputSlots.FirstOrDefault(slot => slot?.Itemstack?.Collectible is ItemAstrolabePlate)?.Itemstack;
+        if (plate is not null && outputSlot.Itemstack is { } astrolabe)
+        {
+            AstrolabeCalibrationStore.Copy(plate.Attributes, astrolabe.Attributes);
+        }
+    }
+
     private static bool IsPlateChange(ItemStack? source, EnumMergePriority priority)
         => priority == EnumMergePriority.DirectMerge && source?.Collectible is ItemAstrolabePlate;
 
