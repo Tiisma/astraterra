@@ -33,6 +33,8 @@ public sealed class ConstellationOverlayRenderer : IRenderer
     private double[]? cachedProjectionMatrix;
     private readonly List<ProjectedStar> projectedStars = new(6000);
     private LoadedTexture pixelTexture;
+    private LoadedTexture? starNumberTexture;
+    private int? starNumberHip;
     private bool renderingDisabledAfterFailure;
     private int? hoveredStarHipId;
     private int? drawStartHipId;
@@ -155,7 +157,11 @@ public sealed class ConstellationOverlayRenderer : IRenderer
             return;
         }
 
-        if (surface == DrawingSurface.Telescope && TelescopeScopeState.Mode != ObservationMode.Draw)
+        // Inspect also follows the cursor, to read out the number of the star under it: the one
+        // way to name a faint star in a figure, since the printed charts only number the guides.
+        if (surface == DrawingSurface.Telescope
+            && TelescopeScopeState.Mode != ObservationMode.Draw
+            && TelescopeScopeState.Mode != ObservationMode.Inspect)
         {
             hoveredStarHipId = null;
             drawHoverHipId = null;
@@ -333,6 +339,7 @@ public sealed class ConstellationOverlayRenderer : IRenderer
 
     public void Dispose()
     {
+        DeleteStarNumberTexture();
         if (pixelTexture.TextureId != 0)
         {
             api.Render.GLDeleteTexture(pixelTexture.TextureId);
@@ -365,12 +372,47 @@ public sealed class ConstellationOverlayRenderer : IRenderer
         if (hovered is not null)
         {
             DrawStarTarget(hovered.Value.X, hovered.Value.Y, HoverStarTint, StarTargetDotSize);
+            if (Surface == DrawingSurface.Telescope && TelescopeScopeState.Mode == ObservationMode.Inspect)
+            {
+                DrawStarNumber(hovered.Value.Hip, hovered.Value.X, hovered.Value.Y);
+            }
         }
 
         if (start is not null && end is not null && start.Value.Hip != end.Value.Hip)
         {
             DrawSegment(start.Value.X, start.Value.Y, end.Value.X, end.Value.Y, PreviewSegmentTint);
         }
+    }
+
+    /// <summary>The star's catalog number beside it, as a constellation file names it.</summary>
+    private void DrawStarNumber(int hip, float x, float y)
+    {
+        if (starNumberTexture is null || starNumberHip != hip)
+        {
+            DeleteStarNumberTexture();
+            starNumberTexture = api.Gui.TextTexture.GenTextTexture(
+                Lang.Get("astraterra:inspect-star-number", hip),
+                new CairoFont(16, GuiStyle.StandardFontName, ColorUtil.WhiteArgbDouble, ColorUtil.BlackArgbDouble),
+                null);
+            starNumberHip = hip;
+        }
+
+        if (starNumberTexture.TextureId != 0)
+        {
+            api.Render.Render2DLoadedTexture(starNumberTexture, x + StarTargetDotSize + 6f, y - (starNumberTexture.Height / 2f), 764f);
+        }
+    }
+
+    private void DeleteStarNumberTexture()
+    {
+        if (starNumberTexture is not null && starNumberTexture.TextureId != 0)
+        {
+            api.Render.GLDeleteTexture(starNumberTexture.TextureId);
+            starNumberTexture.TextureId = 0;
+        }
+
+        starNumberTexture = null;
+        starNumberHip = null;
     }
 
     private void DrawSegment(float startX, float startY, float endX, float endY, Vec4f tint)

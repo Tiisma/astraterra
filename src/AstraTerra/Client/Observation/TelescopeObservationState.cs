@@ -31,7 +31,7 @@ public static class TelescopeObservationState
     public static string ModeHint(ObservationMode mode) => mode switch
     {
         ObservationMode.Draw => "drag from one guide star to another to link them into a constellation",
-        ObservationMode.Inspect => "click a segment to open its constellation and rename it",
+        ObservationMode.Inspect => "click a segment to open its constellation and rename it; point at a star to read its number",
         ObservationMode.RemoveSegment => "click a segment to erase it from the constellation",
         _ => "look and zoom only; the sky is left untouched"
     };
