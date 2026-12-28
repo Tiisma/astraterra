@@ -39,6 +39,10 @@
 - Right-click the tripod with an empty hand, aim, zoom and leave; expected result: the model on the legs turns to the new direction, and a second observer opens on the same view.
 - Sneak and right-click the tripod with an empty hand, then mount again and break the tripod; expected result: the telescope comes back each time, exactly once.
 - Wind the Deep Sky Telescope to its last step on Jupiter and on M57; expected result: the image drifts smoothly without stepping or shaking.
+- Load a world with a Deep Sky Telescope placed before the clock existed; expected result: it opens on its saved view, and middle-click does nothing.
+- Right-click it with a Clock Drive; expected result: the clock appears on the free end of the axle with its dial outward and leaves the hand. Sneak and right-click, and breaking the block, each give it back once.
+- At the last step on a star, middle-click for the clock drive and wait a minute; expected result: the star stays put without trembling, dragging still moves the view, and a second middle-click lets the sky drift again.
+- Leave with the clock drive on and look again; expected result: it opens on the direction it was left at, with the drive still on. A newly fitted clock starts off.
 - Confirm the fixed-star sky is visible at night and does not crash with the generated catalog.
 - In a default 108-day world, move to about 32.5° north with `.stars goto-lat 32.5`, set the calendar
   to month 12 day 4 at about 02:00 — mid-December, where the Geminids really fall — and watch open

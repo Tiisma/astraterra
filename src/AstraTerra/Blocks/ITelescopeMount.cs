@@ -16,6 +16,9 @@ public interface ITelescopeMount
 
     /// <summary>The telescope standing here, or nothing if the mount is empty.</summary>
     TelescopeOptics? Optics { get; }
+
+    /// <summary>Whether a clock is fitted that can turn this mount with the sky.</summary>
+    bool HasClockDrive { get; }
 }
 
 /// <summary>Carries a mount's sight from the observer who aimed it to the server that keeps it.</summary>

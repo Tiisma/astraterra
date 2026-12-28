@@ -57,6 +57,7 @@ public sealed class MountedSightTests
     {
         var sight = MountedSight.Initial(-2) with { Zoom = 19 };
         Assert.Equal(sight, MountedSight.Decode(sight.Encode()));
+        Assert.Equal(sight with { Driven = true }, MountedSight.Decode((sight with { Driven = true }).Encode()));
         Assert.Null(MountedSight.Decode([]));
         Assert.Null(MountedSight.Decode(new byte[10]));
         Assert.Null(MountedSight.Decode((sight with { Yaw = float.NaN }).Encode()));

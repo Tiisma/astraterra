@@ -12,23 +12,9 @@ public sealed class BlockTelescopeTripod : Block
     /// <summary>The empty tripod being pointed at, if there is one.</summary>
     public static BlockEntityTelescopeTripod? EmptyTripodAt(IWorldAccessor? world, BlockSelection? selection)
         => selection is not null
-            && world?.BlockAccessor.GetBlockEntity(selection.Position) is BlockEntityTelescopeTripod { Telescope: null } tripod
+            && world?.BlockAccessor.GetBlockEntity(selection.Position) is BlockEntityTelescopeTripod { Part: null } tripod
                 ? tripod
                 : null;
-
-    /// <summary>Stands the held telescope on a tripod. The server moves the item; the client only claims the click.</summary>
-    public static void Mount(IWorldAccessor world, IPlayer? byPlayer, BlockEntityTelescopeTripod tripod, ItemSlot slot)
-    {
-        if (world.Side != EnumAppSide.Server
-            || byPlayer is null
-            || !world.Claims.TryAccess(byPlayer, tripod.Pos, EnumBlockAccessFlags.Use)
-            || !tripod.TryMount(slot))
-        {
-            return;
-        }
-
-        PlayHandlingSound(world, tripod);
-    }
 
     public override bool DoPlaceBlock(IWorldAccessor world, IPlayer byPlayer, BlockSelection blockSel, ItemStack byItemStack)
     {
@@ -51,10 +37,10 @@ public sealed class BlockTelescopeTripod : Block
         }
 
         // A held telescope normally claims this click itself, before the block hears of it.
-        if (tripod.Telescope is null)
+        if (tripod.Part is null)
         {
             if (slot.Itemstack?.Collectible is not ItemTelescope) return false;
-            Mount(world, byPlayer, tripod, slot);
+            tripod.Add(byPlayer, slot);
             return true;
         }
 
@@ -62,12 +48,7 @@ public sealed class BlockTelescopeTripod : Block
 
         if (byPlayer.Entity.Controls.Sneak)
         {
-            if (world.Side == EnumAppSide.Server
-                && world.Claims.TryAccess(byPlayer, blockSel.Position, EnumBlockAccessFlags.Use)
-                && tripod.TryTake(byPlayer))
-            {
-                PlayHandlingSound(world, tripod);
-            }
+            tripod.Take(byPlayer);
         }
         else if (LocalObservationGate.IsLocalPlayerInteraction(byPlayer.Entity))
         {
@@ -96,9 +77,4 @@ public sealed class BlockTelescopeTripod : Block
 
     private static WorldInteraction Help(string code, string? hotkey = null)
         => new() { ActionLangCode = code, HotKeyCode = hotkey, MouseButton = EnumMouseButton.Right };
-
-    private static void PlayHandlingSound(IWorldAccessor world, BlockEntityTelescopeTripod tripod)
-    {
-        if (tripod.Block?.Sounds?.Place is { } sound) world.PlaySoundAt(sound, tripod.Pos, 0.5);
-    }
 }

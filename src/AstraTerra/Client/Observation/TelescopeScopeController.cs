@@ -1,3 +1,4 @@
+using AstraTerra.Astronomy;
 using AstraTerra.Blocks;
 using AstraTerra.Items;
 using AstraTerra.Observation;
@@ -13,6 +14,8 @@ public sealed class TelescopeScopeController : IRenderer
     private ITelescopeMount? mount;
     private MountedSight sight;
     private MountedSight? originalSight;
+    private ClockDrive drive;
+    private double siderealDeg;
     private float returnYaw;
     private float returnPitch;
     private bool dragging;
@@ -60,6 +63,7 @@ public sealed class TelescopeScopeController : IRenderer
         originalSight = telescope.Sight;
         sight = originalSight ?? MountedSight.Initial(returnYaw);
         TelescopeScopeState.BeginMounted(sight.Zoom, optics);
+        SetDrive(sight.Driven, ReadSky(player).SiderealDeg);
         Point(player, sight.Yaw, sight.Pitch);
     }
 
@@ -74,8 +78,45 @@ public sealed class TelescopeScopeController : IRenderer
             return;
         }
 
-        sight = (sight with { Zoom = TelescopeScopeState.ZoomStep }).Aim(player.CameraYaw, player.CameraPitch, dragging, TelescopeScopeState.Optics);
+        // Somebody else may fit the clock, or take it off, while this observer is looking.
+        if (mount.HasClockDrive != TelescopeScopeState.ClockDrive.HasValue) SetDrive(sight.Driven, ReadSky(player).SiderealDeg);
+
+        var standing = sight with { Zoom = TelescopeScopeState.ZoomStep };
+        sight = standing.Aim(player.CameraYaw, player.CameraPitch, dragging, TelescopeScopeState.Optics);
+        if (sight.Driven)
+        {
+            // The drag was made against the last frame's sky, so the drive is reset there and then
+            // carried on to this one; otherwise every drag would lose a frame of the sky's turn.
+            if (sight != standing) drive = ClockDrive.Engage(sight, siderealDeg);
+            (var latitudeDeg, siderealDeg) = ReadSky(player);
+            sight = drive.Follow(sight, latitudeDeg, siderealDeg);
+        }
+
         Point(player, sight.Yaw, sight.Pitch);
+    }
+
+    private void SetDrive(bool on, double nowDeg)
+    {
+        var hasClock = mount?.HasClockDrive == true;
+        siderealDeg = nowDeg;
+        sight = sight with { Driven = on && hasClock };
+        drive = ClockDrive.Engage(sight, nowDeg);
+        TelescopeScopeState.ClockDrive = hasClock ? sight.Driven : null;
+    }
+
+    /// <summary>The observer's latitude and sidereal angle, read as the sky renderer reads them.</summary>
+    private (double LatitudeDeg, double SiderealDeg) ReadSky(IClientPlayer player)
+    {
+        var world = api!.World;
+        var calendar = world.Calendar;
+        var pos = player.Entity.Pos;
+        return (
+            LatitudeMapper.MapGameLatitude(pos.Z, calendar.OnGetLatitude is null ? null : z => calendar.OnGetLatitude(z)),
+            CelestialMath.GetVanillaAlignedLocalSiderealAngle(
+                calendar.TotalDays,
+                Math.Max(1, calendar.DaysPerYear),
+                Math.Max(1.0, calendar.HoursPerDay),
+                ObserverLongitude.ForObserver(pos.X, world)));
     }
 
     private static bool CanObserve(IClientPlayer player, ITelescopeMount telescope)
@@ -102,6 +143,8 @@ public sealed class TelescopeScopeController : IRenderer
         if (args.Button == EnumMouseButton.Right) LeaveMount();
         else if (args.Button == EnumMouseButton.Left) dragging = true;
         else if (args.Button != EnumMouseButton.Middle) return;
+        else if (mount.HasClockDrive && api?.World.Player is { } player)
+            SetDrive(!sight.Driven, ReadSky(player).SiderealDeg);
         args.Handled = true;
     }
 

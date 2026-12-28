@@ -17,7 +17,8 @@ public sealed class DeepSkyTelescopeAssetTests
         Assert.Equal("block", output.GetProperty("type").GetString());
         Assert.Equal("astraterra:" + root.GetProperty("code").GetString(), output.GetProperty("code").GetString());
         Assert.Equal(typeof(BlockDeepSkyTelescope).FullName, root.GetProperty("class").GetString());
-        Assert.Equal(typeof(BlockEntityDeepSkyTelescope).FullName, root.GetProperty("entityClass").GetString());
+        // By name: the class derives from the survival mod, which is not loaded under test.
+        Assert.Equal("AstraTerra.Blocks.BlockEntityDeepSkyTelescope", root.GetProperty("entityClass").GetString());
         Assert.Contains(root.GetProperty("behaviors").EnumerateArray(), b => b.GetProperty("name").GetString() == "Unstable");
         Assert.True(root.GetProperty("creativeinventory").TryGetProperty("astraterra", out _));
 

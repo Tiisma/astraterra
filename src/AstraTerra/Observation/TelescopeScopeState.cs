@@ -13,6 +13,9 @@ public static class TelescopeScopeState
     private static (int Zoom, TelescopeOptics Optics, ObservationMode Mode)? handheld;
     public static bool IsMounted => handheld.HasValue;
 
+    /// <summary>Whether the mount's clock is following the sky, or null if it has no clock.</summary>
+    public static bool? ClockDrive { get; set; }
+
     /// <summary>Looks through a telescope standing on its own legs, whichever telescope that is.</summary>
     public static void BeginMounted(int zoom, TelescopeOptics optics)
     {
@@ -41,6 +44,7 @@ public static class TelescopeScopeState
             handheld = null;
         }
         IsScoped = false;
+        ClockDrive = null;
     }
 
     public static void CycleMode()

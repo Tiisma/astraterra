@@ -23,7 +23,7 @@ public abstract class ItemTelescope : Item
         // An empty tripod under the crosshair takes the telescope instead of raising it to the eye.
         if (BlockTelescopeTripod.EmptyTripodAt(byEntity.World, blockSel) is { } tripod)
         {
-            BlockTelescopeTripod.Mount(byEntity.World, (byEntity as EntityPlayer)?.Player, tripod, slot);
+            tripod.Add((byEntity as EntityPlayer)?.Player, slot);
             return;
         }
 

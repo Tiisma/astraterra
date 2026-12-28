@@ -112,7 +112,7 @@ public sealed class TelescopeScopeRenderer : IRenderer
     };
 
     /// <summary>The line over the eyepiece: the instrument, its magnification, and what it is doing.</summary>
-    public static string TitleText(TelescopeOptics optics, int zoomStep, bool mounted, ObservationMode mode)
+    public static string TitleText(TelescopeOptics optics, int zoomStep, bool mounted, ObservationMode mode, bool? clockDrive = null)
     {
         var name = optics.Tier switch
         {
@@ -120,8 +120,9 @@ public sealed class TelescopeScopeRenderer : IRenderer
             TelescopeTier.Precision => "Precision Telescope",
             _ => "Brass Telescope"
         };
+        var drive = clockDrive is { } on ? $"Middle-click: clock drive {(on ? "on" : "off")}    ·    " : "";
         var use = mounted
-            ? "Left-drag to aim    ·    Scroll to zoom    ·    Right-click to leave"
+            ? drive + "Left-drag to aim    ·    Scroll to zoom    ·    Right-click to leave"
             : TelescopeObservationState.ModeLabel(mode);
         return $"{name}    ·    {optics.MagnificationAt(zoomStep)}×    ·    {use}";
     }
@@ -132,7 +133,8 @@ public sealed class TelescopeScopeRenderer : IRenderer
             TelescopeScopeState.Optics,
             TelescopeScopeState.ZoomStep,
             TelescopeScopeState.IsMounted,
-            TelescopeScopeState.Mode);
+            TelescopeScopeState.Mode,
+            TelescopeScopeState.ClockDrive);
         if (titleTexture is null || titleText != text)
         {
             DeleteTexture(titleTexture);

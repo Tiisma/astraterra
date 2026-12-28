@@ -24,8 +24,19 @@ public sealed class TelescopeTripodTests
         Assert.Equal("AstraTerra.Blocks.BlockEntityTelescopeTripod", root.GetProperty("entityClass").GetString());
     }
 
+    [Fact]
+    public void Clock_Recipe_Builds_The_Registered_Item()
+    {
+        using var recipe = Read("recipes/grid/clock-drive.json");
+        using var item = Read("itemtypes/clock-drive.json");
+        Assert.Equal("astraterra:" + item.RootElement.GetProperty("code").GetString(),
+            recipe.RootElement.GetProperty("output").GetProperty("code").GetString());
+        Assert.Equal(typeof(AstraTerra.Items.ItemClockDrive).FullName, item.RootElement.GetProperty("class").GetString());
+    }
+
     [Theory]
     [InlineData("blocktypes/telescope-tripod.json")]
+    [InlineData("itemtypes/clock-drive.json")]
     [InlineData("itemtypes/brass-telescope.json")]
     [InlineData("itemtypes/precision-telescope.json")]
     public void Every_Face_Has_A_Texture(string type)

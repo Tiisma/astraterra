@@ -1,44 +1,22 @@
+using AstraTerra.Items;
 using AstraTerra.Observation;
+using Vintagestory.API.Client;
 using Vintagestory.API.Common;
-using Vintagestory.API.Datastructures;
-using Vintagestory.API.MathTools;
-using Vintagestory.API.Server;
 
 namespace AstraTerra.Blocks;
 
-public sealed class BlockEntityDeepSkyTelescope : BlockEntity, ITelescopeMount
+/// <summary>The large telescope on its own mount, which a clock can be fitted to.</summary>
+public sealed class BlockEntityDeepSkyTelescope() : BlockEntityTelescopeMount("deepskytelescope")
 {
-    public BlockPos MountPos => Pos;
+    // The clock is modelled about the middle of its block with its shaft along X. This puts the
+    // shaft on the free end of the mount's axle; see "axle" in shapes/block/deep-sky-telescope.json.
+    private static readonly float[] OnAxle = Matrixf.Create().Translate(-4.6f / 16f, 2f / 16f, 0f).Values;
 
-    public MountedSight? Sight { get; private set; }
+    public override TelescopeOptics? Optics => TelescopeOptics.DeepSky;
 
-    public TelescopeOptics? Optics => TelescopeOptics.DeepSky;
+    public override bool HasClockDrive => Part is not null;
 
-    public override void OnReceivedClientPacket(
-        IServerPlayer fromPlayer, int packetId, SerializedData data, ref CachedAccessPerms perms)
-    {
-        if (packetId != MountedSightSync.PacketId)
-        {
-            base.OnReceivedClientPacket(fromPlayer, packetId, data, ref perms);
-            return;
-        }
+    protected override bool Accepts(CollectibleObject part) => part is ItemClockDrive;
 
-        if (MountedSightSync.Receive(data, ref perms, "deep-sky telescope") is { } sight)
-        {
-            Sight = sight;
-            MarkDirty();
-        }
-    }
-
-    public override void ToTreeAttributes(ITreeAttribute tree)
-    {
-        base.ToTreeAttributes(tree);
-        MountedSightSync.Write(tree, Sight);
-    }
-
-    public override void FromTreeAttributes(ITreeAttribute tree, IWorldAccessor world)
-    {
-        base.FromTreeAttributes(tree, world);
-        Sight = MountedSightSync.Read(tree);
-    }
+    protected override float[][] genTransformationMatrices() => [OnAxle];
 }

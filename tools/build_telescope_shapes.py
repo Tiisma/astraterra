@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build the handheld telescopes and the tripod that carries them.
+"""Build the handheld telescopes, the tripod that carries them, and the clock drive.
 
     python3 tools/build_telescope_shapes.py
 
@@ -26,6 +26,7 @@ METAL = {
     "dark": "game:block/metal/plate/blackbronze",
     "wood": "game:block/wood/debarked/walnut",
     "grip": "game:block/wood/debarked/mahogany",
+    "dial": "game:block/metal/ingot/silver",
     "glass": "game:item/resource/ungraded/clearquartz",
 }
 
@@ -143,6 +144,28 @@ def tripod():
     ]
 
 
+def clock_drive():
+    """A drum clock with its shaft along X, centred in its block. BlockEntityDeepSkyTelescope places it."""
+    at = {"y": 8.0, "z": 8.0}
+    parts = [
+        *tube("shaft", 6.6, 9.4, 0.9, "dark", **at),
+        *tube("drum", 7.05, 8.95, 4.0, "metal", **at),
+        *tube("rim-out", 6.8, 7.1, 4.4, "metal", **at),
+        *tube("rim-in", 8.9, 9.2, 4.4, "metal", **at),
+        *tube("dial", 6.74, 6.9, 3.6, "dial", **at),
+        *tube("back", 9.1, 9.26, 3.6, "dark", **at),
+        box("key-stem", (7.9, 9.9, 7.9), (8.1, 10.7, 8.1), "dark"),
+        box("key", (7.85, 10.6, 7.4), (8.15, 11.2, 8.6), "metal"),
+    ]
+    for hour in range(12):
+        # Marks round the dial, longer at the quarters.
+        inner = 1.15 if hour % 3 == 0 else 1.4
+        parts.append(box(f"hour-{hour}", (6.66, 8 + inner, 7.92), (6.78, 9.65, 8.08), "dark", origin=(6.7, 8, 8), rx=30.0 * hour))
+    parts.append(box("hour-hand", (6.58, 7.8, 7.88), (6.7, 8.95, 8.12), "dark", origin=(6.6, 8, 8), rx=60.0))
+    parts.append(box("minute-hand", (6.54, 7.7, 7.93), (6.66, 9.4, 8.07), "dark", origin=(6.6, 8, 8), rx=-60.0))
+    return parts
+
+
 def write(path, elements, used):
     shape = {
         "textureWidth": 16,
@@ -156,4 +179,5 @@ def write(path, elements, used):
 
 write("item/brass-telescope.json", brass(), ("metal", "grip", "glass"))
 write("item/precision-telescope.json", precision(), ("metal", "dark", "glass"))
+write("item/clock-drive.json", clock_drive(), ("metal", "dark", "dial"))
 write("block/telescope-tripod.json", tripod(), ("metal", "dark", "wood"))

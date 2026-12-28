@@ -76,6 +76,18 @@ public sealed class TelescopeObservationStateTests
         => Assert.Contains(expected, TelescopeScopeRenderer.TitleText(TelescopeOptics.DeepSky, step, true, ObservationMode.Observe));
 
     [Fact]
+    public void The_Title_Offers_The_Clock_Drive_Only_Where_A_Clock_Is_Fitted()
+    {
+        static string Title(bool? clock)
+            => TelescopeScopeRenderer.TitleText(TelescopeOptics.DeepSky, 1, true, ObservationMode.Observe, clock);
+
+        Assert.Contains("clock drive off", Title(false));
+        Assert.Contains("clock drive on", Title(true));
+        Assert.DoesNotContain("clock drive", Title(null));
+        Assert.False(MountedSight.Initial(0).Driven);
+    }
+
+    [Fact]
     public void ScopeZoom_Defaults_To_Five_Steps()
     {
         TelescopeScopeState.Begin();

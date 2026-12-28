@@ -170,7 +170,25 @@ Place the tripod on solid ground under open sky. Stand within three blocks and *
 
 **Left-drag** to aim. Release to hold that bearing and altitude. **Scroll** through twenty-seven zoom steps, up to about 400×. Start wide to find a faint patch, center it, then zoom in. The narrowest field spans about 1/24 of the Precision Telescope's narrowest field, enough for Jupiter to nearly fill the eyepiece. Aiming slows as you zoom.
 
-**Right-click again or walk away** to leave. The tripod keeps its direction and zoom for the next observer. The sky keeps turning, so a target will drift out of view, within a second or two at the last steps. Use either handheld telescope to draw or edit constellations.
+**Right-click again or walk away** to leave. The tripod keeps its direction and zoom for the next observer. The sky keeps turning, so a target will drift out of view, within a second or two at the last steps.
+
+Use either handheld telescope to draw or edit constellations.
+
+### Clock Drive
+
+A Clock Drive turns the Deep Sky Telescope with the sky, so a star or nebula stays in the eyepiece. Craft one in a 3×3 grid.
+
+| Left | Center | Right |
+| --- | --- | --- |
+| | Plain glass | |
+| Rusty gear | Brass plate | Rusty gear |
+| | Brass ingot | |
+
+**Right-click the telescope with the clock** to fit it to the axle. While observing, **middle-click** to switch it on or off. It starts off, and without a clock the mount is always fixed. You can still drag to a new target while it runs.
+
+The Moon and planets move slowly against the stars, so they need a nudge now and then. The clock runs only while someone is observing, and the telescope remembers whether you left it on.
+
+**Sneak and right-click with an empty hand** to take the clock back. Breaking the telescope drops both.
 
 ## Sky Disc
 

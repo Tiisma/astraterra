@@ -58,6 +58,7 @@ public sealed class AstraTerraModSystem : ModSystem
         api.Logger.Event(AstraTerraModMetadata.StartupLogMessage);
         api.RegisterItemClass("AstraTerra.Items.ItemBrassTelescope", typeof(ItemBrassTelescope));
         api.RegisterItemClass("AstraTerra.Items.ItemPrecisionTelescope", typeof(ItemPrecisionTelescope));
+        api.RegisterItemClass("AstraTerra.Items.ItemClockDrive", typeof(ItemClockDrive));
         api.RegisterItemClass("AstraTerra.Items.ItemSextant", typeof(ItemSextant));
         api.RegisterItemClass("AstraTerra.Items.ItemAstrolabe", typeof(ItemAstrolabe));
         api.RegisterItemClass("AstraTerra.Items.ItemSkyDisc", typeof(ItemSkyDisc));
