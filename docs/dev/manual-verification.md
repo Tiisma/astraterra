@@ -174,6 +174,16 @@
 - Repeat with the astrolabe in the hotbar, in a chest, and on a dedicated server, then rejoin; expected result: each keeps the plate it was given.
 - Shift-click a plate, right click one onto an astrolabe, and scroll one over it; expected result: whole items move or change places as any others would, and no engraving changes.
 - Look at a blank and a cut plate in first person, third person, on the ground, on a shelf, and in a display case; expected result: the edge is round, the hand holds it, and the cut one shows its engraving in every place.
+- Work a hot brass ingot on an anvil and choose the Astrolabe Plate; expected result: one ingot is enough, a helve hammer does nothing to it, and it comes off blank. Repeat with a reheated brass plate.
+- Craft a ruined astrolabe with a cut Astrolabe Plate, then with a blank one, then with a vanilla brass plate; expected result: the first astrolabe has the plate's engraving and the other two are blank.
+- Hold right click with a blank plate, indoors and by day; expected result: the dial shows an engraved plate and scrolling moves its circles, by one degree or by ten with sneak, stopping at 90° N and S. The hotbar does not move.
+- Hold right click with a blank and no chisel in the hotbar; expected result: the readout asks for a chisel, and sneaking does nothing.
+- Put a chisel in the hotbar, hold right click and then sneak; expected result: the engraving is cut line by line over about ten seconds, the plate in hand turns blue and gold, and the tooltip reads **worked out** with a whole degree.
+- Scroll, let go of sneak, or let go of the button partway; expected result: the plate stays blank and the next cut starts from nothing.
+- Hold right click with a cut plate and sneak; expected result: the dial shows its engraving and nothing changes it.
+- Put a worked-out plate in an astrolabe and sight the pole; expected result: the tooltip now reads **sighted**, to a tenth of a degree.
+- Cut a plate on a dedicated server with some lag, then rejoin; expected result: it is cut for the latitude the dial showed.
+- Face a shelf with a plate and right click; expected result: the plate goes on the shelf and no dial appears.
 - Drop a cut astrolabe and pick it up, or hand it to another player; expected result: the plate is unchanged and still reads the latitude it was cut at, not the new holder's.
 - Hold the written constellation book in the left hand and the Calibrated Astrolabe in the main hand.
 - Hold right click and confirm the astrolabe shows latitude, world day, compass direction, altitude, motion state, and the next rise or set and highest point for a recorded constellation.

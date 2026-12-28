@@ -288,7 +288,7 @@ The astrolabe forecasts where a constellation, a wanderer you have named, or a c
 
 ### How to get one
 
-Recover a vanilla astrolabe from ruins, then combine it with a brass plate.
+Recover a vanilla astrolabe from ruins, then combine it with a brass plate. An [Astrolabe Plate](#spare-plates) will do instead, and the astrolabe keeps whatever is engraved on it.
 
 ### How to use it
 
@@ -323,9 +323,23 @@ A new astrolabe is blank: it reads **no plate** and will not place a star. Stand
 
 Afterwards every position it gives is for *that* latitude. Travel far enough and it starts reporting how far you have strayed; past about eight degrees it asks to be recut. Until then it is describing the sky over somewhere else. The clock is not engraved and follows you wherever you go.
 
-### Changing the plate
+### Spare plates
 
-An **Astrolabe Plate** is a plate on its own, for now only in creative. Pick one up and left click it onto an astrolabe in your inventory, and the two plates change places. Keep one cut for each place you go back to. There is always a plate in the instrument, so to take one out, put another in, blank if you like.
+An **Astrolabe Plate** is a plate on its own. Smith a blank on an anvil from one brass ingot, by hand: a helve hammer will not do it. It needs the same anvil and heat as an ordinary brass plate, and you can reheat one of those and work it into this instead.
+
+Pick a plate up and left click it onto an astrolabe in your inventory, and the two plates change places. There is always a plate in the instrument, so to take one out, put another in, blank if you like. Keep one for each place you go back to.
+
+### Working out a plate
+
+You can cut a blank for a latitude you have never been to, at any hour and under a roof. Keep a chisel in your hotbar.
+
+1. Hold right click with the blank in your main hand. The dial shows how it would look.
+2. Scroll to choose the latitude, a degree at a time, or sneak and scroll for ten. Up is north. It starts from the last plate you held up.
+3. Keep holding and hold sneak for ten seconds to cut it. Scrolling or letting go starts the cut again.
+
+A plate worked out this way is good to a whole degree, where a sighted one is exact. That is well inside what the dial counts as the right plate. Its tooltip says which kind it is.
+
+A chisel cuts only blanks, so it cannot spoil a finished plate. To recut one, put it in an astrolabe and sight the pole. The plate shows the sky *from* its latitude; it does not tell you which latitude you are at.
 
 ### Limits
 
@@ -395,7 +409,8 @@ first thing to run, and the line to paste into a bug report.
 | A constellation you drew is missing | Its lines live in the book. You only see them while you are holding that book. |
 | A constellation never comes up | At your latitude it may never rise. The astrolabe says so outright, and it is answering for the latitude its plate was cut at, not the one you are standing at. |
 | A planet called **Wandering star** | Nothing has named it. Identify it with the Sextant, or hold a book that already names it. |
-| The astrolabe reads **no plate** | A new one is blank. Sneak-hold right click under open sky after dusk to cut it. |
+| The astrolabe reads **no plate** | A new one is blank. Sneak-hold right click under open sky after dusk to cut it, or put in a plate that is already cut. |
+| A plate will not cut | It has to be blank, with a chisel in your hotbar. Hold right click first, then sneak, and hold both for ten seconds. |
 | The astrolabe's positions are wrong after a long walk | The plate is still cut for where you cut it. Past about eight degrees of latitude it asks to be recut. |
 | The Sky Disc will not take a mark | No flint or knife in the hotbar; or the disc has been carried too far from the latitude of its first mark; or you are inside a polar circle, where the sun does not set to be marked. |
 | A meteor shower that produces nothing | A shower's rate is meteors per hour of *real* watching. A strong one at 120 an hour averages one streak every 30 real seconds, and a world hour goes by in about two real minutes. |

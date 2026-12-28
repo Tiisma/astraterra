@@ -65,7 +65,7 @@ Sneak while the body is on the line to write the observation into a book in the 
 
 ![Calibrated Astrolabe readout](docs/screenshots/astrolabe.png)
 
-Recover a ruined astrolabe and fit it with a brass plate. After dusk, stand under open sky and sneak-hold right click to cut the plate for that latitude. Travel far enough and it asks to be recut.
+Recover a ruined astrolabe and fit it with a brass plate. After dusk, stand under open sky and sneak-hold right click to cut the plate for that latitude. Travel far enough and it asks to be recut. Smith spare plates, cut them for any latitude with a chisel, and swap them as you travel.
 
 With a written book in the left hand, hold right click to plan an observation. Middle click changes target. Scroll moves the forecast by an hour. Sneak-scroll moves it by seven days. The readout gives direction, altitude, rising or setting, and next transit. It also says what the answer rests on: your sightings, the stars in a recorded figure, or the comet almanac.
 
