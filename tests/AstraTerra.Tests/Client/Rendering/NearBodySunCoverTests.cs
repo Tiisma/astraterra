@@ -14,7 +14,8 @@ public sealed class NearBodySunCoverTests
         Assert.Contains("sunHidden = coverage*material.y*drawnSun(ray);", shader);
         Assert.Contains("return texture(sunTex,st).a;", shader);
         Assert.Contains("environment/sun.png", pass);
-        Assert.Contains("program.BindTexture2D(\"sunTex\", sunTexture, 2);", pass);
+        Assert.Contains("program.BindTexture2D(\"sunTex\", drawnSun, 2);", pass);
+        Assert.Contains("SunShapePatch.CurrentTexture", pass);
 
         // The game's sun quad: 256 pixels scaled by 0.04, 50 blocks away.
         Assert.Equal(0.1024, 256 * 0.04 / 2.0 / 50.0, 6);

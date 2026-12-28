@@ -94,8 +94,10 @@ internal sealed class NearBodySpherePass(ICoreClientAPI api, NearBodyCatalog cat
             program.Uniform("sunDir", sun.X, sun.Y, sun.Z);
             program.BindTexture2D("ringTex", bands?.TextureId ?? textures[visible[0].Body.Id].TextureId, 1);
             program.Uniform("ring", 0f, 0f, 0f, 0f);
-            program.Uniform("sunShape", sunTexture > 0 ? 1 : 0);
-            if (sunTexture > 0) program.BindTexture2D("sunTex", sunTexture, 2);
+            // Whatever the game drew the sun with this frame, so a round sun is hidden as a disc.
+            var drawnSun = SunShapePatch.CurrentTexture > 0 ? SunShapePatch.CurrentTexture : sunTexture;
+            program.Uniform("sunShape", drawnSun > 0 ? 1 : 0);
+            if (drawnSun > 0) program.BindTexture2D("sunTex", drawnSun, 2);
             SetSky(program);
             NearBodyShadows parent = default;
             foreach (var owner in system)
