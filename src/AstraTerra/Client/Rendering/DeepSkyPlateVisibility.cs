@@ -48,6 +48,12 @@ public static class DeepSkyPlateVisibility
     public const float MaxZoomReveal = 1.0f;
 
     /// <summary>
+    /// Field at which a mounted telescope's larger objective has brought plates to full strength.
+    /// Tighter fields only magnify, so extending the zoom does not dim the views before it.
+    /// </summary>
+    public const float FullGainField = 0.01f;
+
+    /// <summary>
     /// Natural darkness below which plates are gone entirely, and above which they fade in. Higher
     /// than <see cref="MilkyWayVisibility.TwilightFloor"/> because a telescopic photograph is surface
     /// brightness, not a point source — it must not survive twilight the way catalog stars can.
@@ -118,7 +124,7 @@ public static class DeepSkyPlateVisibility
         // Keep the same night and horizon fades, including the hard daylight cutoff.
         const float start = TelescopeObservationState.PrecisionMaxZoomFovMultiplier;
         var gain = fovMultiplier is > 0f and < start
-            ? Math.Clamp((start - fovMultiplier) / (start - MountedSight.NarrowestField), 0f, 1f)
+            ? Math.Clamp((start - fovMultiplier) / (start - FullGainField), 0f, 1f)
             : 0f;
         var scale = BrightnessScale + gain * (MaximumOpacity - BrightnessScale);
         return (float)Math.Clamp(brightness * scale * visibility, 0.0, MaximumOpacity);

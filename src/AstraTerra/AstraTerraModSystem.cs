@@ -50,7 +50,7 @@ public sealed class AstraTerraModSystem : ModSystem
     private NearBodyLightSource? nearBodyLightSource;
     private double? worldObliquityDeg;
 
-    internal void ObserveThrough(BlockEntityDeepSkyTelescope mount)
+    internal void ObserveThrough(ITelescopeMount mount)
         => telescopeScopeController?.ObserveThrough(mount);
 
     public override void Start(ICoreAPI api)
@@ -63,6 +63,8 @@ public sealed class AstraTerraModSystem : ModSystem
         api.RegisterItemClass("AstraTerra.Items.ItemSkyDisc", typeof(ItemSkyDisc));
         api.RegisterBlockClass("AstraTerra.Blocks.BlockDeepSkyTelescope", typeof(BlockDeepSkyTelescope));
         api.RegisterBlockEntityClass("AstraTerra.Blocks.BlockEntityDeepSkyTelescope", typeof(BlockEntityDeepSkyTelescope));
+        api.RegisterBlockClass("AstraTerra.Blocks.BlockTelescopeTripod", typeof(BlockTelescopeTripod));
+        api.RegisterBlockEntityClass("AstraTerra.Blocks.BlockEntityTelescopeTripod", typeof(BlockEntityTelescopeTripod));
         api.RegisterBlockClass("AstraTerra.Blocks.BlockSkyDiscWall", typeof(BlockSkyDiscWall));
         api.RegisterBlockEntityClass(
             "AstraTerra.Blocks.BlockEntitySkyDiscWall",

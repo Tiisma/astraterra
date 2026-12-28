@@ -8,21 +8,18 @@ namespace AstraTerra.Client.Rendering;
 
 public sealed class TelescopeScopeRenderer : IRenderer
 {
-    private const string BrassScopeTitle = "Brass Telescope scoped view";
-    private const string PrecisionScopeTitle = "Precision Telescope scoped view";
     private const string BrassScopeTexturePath = "textures/gui/telescope-scope.png";
     private const string PrecisionScopeTexturePath = "textures/gui/telescope-scope-precision.png";
+    private const string DeepSkyScopeTexturePath = "textures/gui/telescope-scope-deepsky.png";
     private const int TransparentRgba = 0x00000000;
     private const float TitleTopMargin = 18.0f;
 
     private readonly ICoreClientAPI api;
-    private int brassTextureId;
-    private int precisionTextureId;
+    private readonly int[] scopeTextureIds = new int[3];
     private LoadedTexture maskTexture;
     private LoadedTexture? titleTexture;
     private TelescopeAperture uploadedMask;
-    private ObservationMode? titleMode;
-    private bool? titleUsesPrecisionScope;
+    private string? titleText;
 
     public TelescopeScopeRenderer(ICoreClientAPI api)
     {
@@ -43,8 +40,7 @@ public sealed class TelescopeScopeRenderer : IRenderer
     internal System.Numerics.Vector2 SkyScale()
     {
         if (!TelescopeScopeState.IsScoped || api.HideGuis || maskTexture.TextureId == 0) return default;
-        var precision = TelescopeScopeState.MaxZoomStep > TelescopeObservationState.MaxZoomStep;
-        if ((precision ? precisionTextureId : brassTextureId) == 0) return default;
+        if (scopeTextureIds[(int)TelescopeScopeState.Optics.Tier] == 0) return default;
         var aperture = new TelescopeAperture(api.Render.FrameWidth, api.Render.FrameHeight);
         return aperture.SkyScale(uploadedMask, api.Settings.Int.Get("godRays", 1) != 0);
     }
@@ -56,8 +52,7 @@ public sealed class TelescopeScopeRenderer : IRenderer
             return;
         }
 
-        var usesPrecisionScope = TelescopeScopeState.MaxZoomStep > TelescopeObservationState.MaxZoomStep;
-        var textureId = GetScopeTextureId(usesPrecisionScope);
+        var textureId = GetScopeTextureId(TelescopeScopeState.Optics.Tier);
 
         if (textureId == 0)
         {
@@ -77,9 +72,8 @@ public sealed class TelescopeScopeRenderer : IRenderer
             api.Render.Render2DTexture(maskTexture.TextureId, 0, 0, frameWidth, frameHeight, 998f, new Vec4f(1f, 1f, 1f, 1f));
         }
 
-        var mode = TelescopeScopeState.Mode;
         api.Render.Render2DTexture(textureId, x, y, size, size, 999f, new Vec4f(1f, 1f, 1f, 1f));
-        RenderTitle(frameWidth, mode, usesPrecisionScope);
+        RenderTitle(frameWidth);
     }
 
     public void Dispose()
@@ -99,40 +93,54 @@ public sealed class TelescopeScopeRenderer : IRenderer
         uploadedMask = aperture;
     }
 
-    private int GetScopeTextureId(bool usesPrecisionScope)
+    private int GetScopeTextureId(TelescopeTier tier)
     {
-        if (usesPrecisionScope)
+        ref var textureId = ref scopeTextureIds[(int)tier];
+        if (textureId == 0)
         {
-            precisionTextureId = precisionTextureId == 0
-                ? api.Render.GetOrLoadTexture(new AssetLocation("astraterra", PrecisionScopeTexturePath))
-                : precisionTextureId;
-            return precisionTextureId;
+            textureId = api.Render.GetOrLoadTexture(new AssetLocation("astraterra", TexturePath(tier)));
         }
 
-        brassTextureId = brassTextureId == 0
-            ? api.Render.GetOrLoadTexture(new AssetLocation("astraterra", BrassScopeTexturePath))
-            : brassTextureId;
-        return brassTextureId;
+        return textureId;
     }
 
-    private int titleMountedStep;
-
-    private void RenderTitle(int frameWidth, ObservationMode mode, bool usesPrecisionScope)
+    private static string TexturePath(TelescopeTier tier) => tier switch
     {
-        var step = TelescopeScopeState.IsMounted ? TelescopeScopeState.ZoomStep : 0;
-        if (titleTexture is null || titleMode != mode || titleUsesPrecisionScope != usesPrecisionScope || titleMountedStep != step)
+        TelescopeTier.DeepSky => DeepSkyScopeTexturePath,
+        TelescopeTier.Precision => PrecisionScopeTexturePath,
+        _ => BrassScopeTexturePath
+    };
+
+    /// <summary>The line over the eyepiece: the instrument, its magnification, and what it is doing.</summary>
+    public static string TitleText(TelescopeOptics optics, int zoomStep, bool mounted, ObservationMode mode)
+    {
+        var name = optics.Tier switch
         {
-            DeleteTitleTexture();
-            var scopeTitle = usesPrecisionScope ? PrecisionScopeTitle : BrassScopeTitle;
-            titleMountedStep = step;
-            var title = step == 0 ? $"{scopeTitle} - {FormatMode(mode)}"
-                : $"Deep Sky Telescope   {step}/{MountedSight.Steps}    ·    Left-drag to aim    ·    Scroll to zoom    ·    Right-click to leave";
+            TelescopeTier.DeepSky => "Deep Sky Telescope",
+            TelescopeTier.Precision => "Precision Telescope",
+            _ => "Brass Telescope"
+        };
+        var use = mounted
+            ? "Left-drag to aim    ·    Scroll to zoom    ·    Right-click to leave"
+            : TelescopeObservationState.ModeLabel(mode);
+        return $"{name}    ·    {optics.MagnificationAt(zoomStep)}×    ·    {use}";
+    }
+
+    private void RenderTitle(int frameWidth)
+    {
+        var text = TitleText(
+            TelescopeScopeState.Optics,
+            TelescopeScopeState.ZoomStep,
+            TelescopeScopeState.IsMounted,
+            TelescopeScopeState.Mode);
+        if (titleTexture is null || titleText != text)
+        {
+            DeleteTexture(titleTexture);
             titleTexture = api.Gui.TextTexture.GenTextTexture(
-                title,
+                text,
                 new CairoFont(18, GuiStyle.StandardFontName, ColorUtil.WhiteArgbDouble, ColorUtil.BlackArgbDouble),
                 null);
-            titleMode = mode;
-            titleUsesPrecisionScope = usesPrecisionScope;
+            titleText = text;
         }
 
         if (titleTexture.TextureId == 0)
@@ -142,11 +150,6 @@ public sealed class TelescopeScopeRenderer : IRenderer
 
         var titleX = (frameWidth - titleTexture.Width) / 2f;
         api.Render.Render2DLoadedTexture(titleTexture, titleX, TitleTopMargin, 1000f);
-    }
-
-    private void DeleteTitleTexture()
-    {
-        DeleteTexture(titleTexture);
     }
 
     private void DeleteTexture(LoadedTexture? texture)
@@ -170,8 +173,6 @@ public sealed class TelescopeScopeRenderer : IRenderer
 
         texture.TextureId = 0;
     }
-
-    private static string FormatMode(ObservationMode mode) => TelescopeObservationState.ModeLabel(mode);
 
     private static int[] BuildScopeMask(TelescopeAperture aperture)
     {

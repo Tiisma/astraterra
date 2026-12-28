@@ -1,5 +1,5 @@
 using System.Text;
-using AstraTerra.Client.Observation;
+using AstraTerra.Blocks;
 using AstraTerra.Observation;
 using Vintagestory.API.Common;
 using Vintagestory.API.Config;
@@ -8,8 +8,7 @@ namespace AstraTerra.Items;
 
 public abstract class ItemTelescope : Item
 {
-    protected virtual int MaxZoomStep => TelescopeObservationState.MaxZoomStep;
-    protected virtual float MaxZoomFovMultiplier => TelescopeObservationState.MaxZoomFovMultiplier;
+    public abstract TelescopeOptics Optics { get; }
 
     public override void OnHeldInteractStart(
         ItemSlot slot,
@@ -20,9 +19,17 @@ public abstract class ItemTelescope : Item
         ref EnumHandHandling handling)
     {
         handling = EnumHandHandling.PreventDefault;
+
+        // An empty tripod under the crosshair takes the telescope instead of raising it to the eye.
+        if (BlockTelescopeTripod.EmptyTripodAt(byEntity.World, blockSel) is { } tripod)
+        {
+            BlockTelescopeTripod.Mount(byEntity.World, (byEntity as EntityPlayer)?.Player, tripod, slot);
+            return;
+        }
+
         if (LocalObservationGate.IsLocalPlayerInteraction(byEntity))
         {
-            TelescopeScopeState.Begin(MaxZoomStep, MaxZoomFovMultiplier);
+            TelescopeScopeState.Begin(Optics);
         }
     }
 
@@ -35,7 +42,13 @@ public abstract class ItemTelescope : Item
     {
         if (LocalObservationGate.IsLocalPlayerInteraction(byEntity))
         {
-            TelescopeScopeState.Begin(MaxZoomStep, MaxZoomFovMultiplier);
+            // Still holding the click that mounted it, before the server has emptied the hand.
+            if (!TelescopeScopeState.IsScoped && BlockTelescopeTripod.EmptyTripodAt(byEntity.World, blockSel) is not null)
+            {
+                return false;
+            }
+
+            TelescopeScopeState.Begin(Optics);
         }
         return true;
     }

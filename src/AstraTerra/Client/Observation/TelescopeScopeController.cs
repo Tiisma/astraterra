@@ -10,7 +10,7 @@ namespace AstraTerra.Client.Observation;
 public sealed class TelescopeScopeController : IRenderer
 {
     private ICoreClientAPI? api;
-    private BlockEntityDeepSkyTelescope? mount;
+    private ITelescopeMount? mount;
     private MountedSight sight;
     private MountedSight? originalSight;
     private float returnYaw;
@@ -49,16 +49,17 @@ public sealed class TelescopeScopeController : IRenderer
 
     public void Dispose() => OnLeaveWorld();
 
-    public void ObserveThrough(BlockEntityDeepSkyTelescope telescope)
+    public void ObserveThrough(ITelescopeMount telescope)
     {
-        if (api?.World.Player is not { } player || mount != null || !CanObserve(player, telescope)) return;
+        if (api?.World.Player is not { } player || mount != null
+            || telescope.Optics is not { } optics || !CanObserve(player, telescope)) return;
 
         mount = telescope;
         returnYaw = player.CameraYaw;
         returnPitch = player.CameraPitch;
         originalSight = telescope.Sight;
         sight = originalSight ?? MountedSight.Initial(returnYaw);
-        TelescopeScopeState.BeginMounted(sight.Zoom);
+        TelescopeScopeState.BeginMounted(sight.Zoom, optics);
         Point(player, sight.Yaw, sight.Pitch);
     }
 
@@ -66,25 +67,27 @@ public sealed class TelescopeScopeController : IRenderer
     {
         if (mount == null || api == null) return;
         var player = api.World.Player;
-        if (!TelescopeScopeState.IsMounted || !api.Input.MouseGrabbed || !CanObserve(player, mount))
+        if (!TelescopeScopeState.IsMounted || !api.Input.MouseGrabbed || mount.Optics != TelescopeScopeState.Optics
+            || !CanObserve(player, mount))
         {
             LeaveMount();
             return;
         }
 
-        sight = (sight with { Zoom = TelescopeScopeState.ZoomStep }).Aim(player.CameraYaw, player.CameraPitch, dragging);
+        sight = (sight with { Zoom = TelescopeScopeState.ZoomStep }).Aim(player.CameraYaw, player.CameraPitch, dragging, TelescopeScopeState.Optics);
         Point(player, sight.Yaw, sight.Pitch);
     }
 
-    private static bool CanObserve(IClientPlayer player, BlockEntityDeepSkyTelescope telescope)
+    private static bool CanObserve(IClientPlayer player, ITelescopeMount telescope)
     {
         var entity = player.Entity;
         return entity.Alive && entity.MountedOn == null && !entity.Swimming
             && !entity.Controls.TriesToMove && !entity.Controls.Jump
             && player.InventoryManager?.ActiveHotbarSlot?.Empty == true
-            && entity.Pos.Dimension == telescope.Pos.dimension
-            && entity.Pos.SquareDistanceTo(telescope.Pos.X + .5, telescope.Pos.Y + .5, telescope.Pos.Z + .5) <= 9
-            && entity.World.BlockAccessor.GetBlockEntity(telescope.Pos) == telescope;
+            && entity.Pos.Dimension == telescope.MountPos.dimension
+            && entity.Pos.SquareDistanceTo(telescope.MountPos.X + .5, telescope.MountPos.Y + .5, telescope.MountPos.Z + .5) <= 9
+            && entity.World.BlockAccessor.GetBlockEntity(telescope.MountPos) is ITelescopeMount standing
+            && ReferenceEquals(standing, telescope);
     }
 
     private static void Point(IClientPlayer player, float yaw, float pitch)
@@ -122,8 +125,8 @@ public sealed class TelescopeScopeController : IRenderer
         {
             Point(player, returnYaw, returnPitch);
             sight = sight with { Zoom = TelescopeScopeState.ZoomStep };
-            if (sight != originalSight && api.World.BlockAccessor.GetBlockEntity(mount.Pos) == mount)
-                mount.SaveSight(api, sight);
+            if (sight != originalSight && ReferenceEquals(api.World.BlockAccessor.GetBlockEntity(mount.MountPos), mount))
+                MountedSightSync.Send(api, mount, sight);
         }
 
         OnLeaveWorld();

@@ -6,30 +6,29 @@ public static class TelescopeScopeState
 {
     public static bool IsScoped { get; private set; }
     public static int ZoomStep { get; private set; } = 3;
-    public static int MaxZoomStep { get; private set; } = TelescopeObservationState.MaxZoomStep;
-    public static float MaxZoomFovMultiplier { get; private set; } = TelescopeObservationState.MaxZoomFovMultiplier;
+    public static TelescopeOptics Optics { get; private set; } = TelescopeOptics.Brass;
+    public static int MaxZoomStep => Optics.Steps;
     public static ObservationMode Mode { get; private set; } = ObservationMode.Observe;
 
-    private static (int Zoom, int Steps, float Field, ObservationMode Mode)? handheld;
+    private static (int Zoom, TelescopeOptics Optics, ObservationMode Mode)? handheld;
     public static bool IsMounted => handheld.HasValue;
 
-    public static void BeginMounted(int zoom)
+    /// <summary>Looks through a telescope standing on its own legs, whichever telescope that is.</summary>
+    public static void BeginMounted(int zoom, TelescopeOptics optics)
     {
-        handheld ??= (ZoomStep, MaxZoomStep, MaxZoomFovMultiplier, Mode);
-        MaxZoomStep = MountedSight.Steps;
-        MaxZoomFovMultiplier = MountedSight.NarrowestField;
+        handheld ??= (ZoomStep, Optics, Mode);
+        Optics = optics;
         ZoomStep = TelescopeObservationState.ClampZoomStep(zoom, MaxZoomStep);
         Mode = ObservationMode.Observe;
         IsScoped = true;
     }
 
-    public static void Begin(
-        int maxZoomStep = TelescopeObservationState.MaxZoomStep,
-        float maxZoomFovMultiplier = TelescopeObservationState.MaxZoomFovMultiplier)
+    public static void Begin() => Begin(TelescopeOptics.Brass);
+
+    public static void Begin(TelescopeOptics optics)
     {
         if (IsMounted) return;
-        MaxZoomStep = Math.Max(TelescopeObservationState.MinZoomStep, maxZoomStep);
-        MaxZoomFovMultiplier = Math.Clamp(maxZoomFovMultiplier, 0.01f, 0.45f);
+        Optics = optics;
         ZoomStep = TelescopeObservationState.ClampZoomStep(ZoomStep, MaxZoomStep);
         IsScoped = true;
     }
@@ -38,7 +37,7 @@ public static class TelescopeScopeState
     {
         if (handheld is { } saved)
         {
-            (ZoomStep, MaxZoomStep, MaxZoomFovMultiplier, Mode) = saved;
+            (ZoomStep, Optics, Mode) = saved;
             handheld = null;
         }
         IsScoped = false;
@@ -54,9 +53,5 @@ public static class TelescopeScopeState
         ZoomStep = TelescopeObservationState.ClampZoomStep(ZoomStep + deltaSteps, MaxZoomStep);
     }
 
-    public static float GetFovMultiplier()
-    {
-        if (IsMounted) return MountedSight.FieldAt(ZoomStep);
-        return TelescopeObservationState.GetFovMultiplier(ZoomStep, MaxZoomStep, MaxZoomFovMultiplier);
-    }
+    public static float GetFovMultiplier() => Optics.FieldAt(ZoomStep);
 }

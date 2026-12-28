@@ -5,8 +5,21 @@ namespace AstraTerra.Observation;
 /// <summary>A fixed horizontal sight, in Vintage Story camera radians. The stars drift through it.</summary>
 public readonly record struct MountedSight(float Yaw, float Pitch, int Zoom)
 {
-    public const int Steps = 20;
-    public const float NarrowestField = 0.01f;
+    /// <summary>
+    /// The first twenty steps reach a hundredth of the naked-eye field. Later steps carry the same
+    /// ratio on, so a mount saved before they existed still opens on the view it was left with.
+    /// </summary>
+    public const int Steps = 27;
+
+    /// <summary>
+    /// The field at the last step, about 1/407 of the naked eye's. Jupiter, drawn a tenth of a degree
+    /// wide, nearly fills the eyepiece here, so there is nothing left to resolve beyond it.
+    /// </summary>
+    public const float NarrowestField = 0.00246f;
+
+    private const float WidestField = 0.45f;
+    private const float ReferenceField = 0.01f;
+    private const int ReferenceStep = 20;
 
     public static MountedSight Initial(float yaw) => new(Normalize(yaw), MathF.PI * 5 / 6, 1);
 
@@ -15,13 +28,13 @@ public readonly record struct MountedSight(float Yaw, float Pitch, int Zoom)
         && Zoom is >= 1 and <= Steps;
 
     // Constant fractional steps keep fine adjustments useful even at the narrowest field.
-    public static float FieldAt(int zoom) => 0.45f * MathF.Pow(NarrowestField / 0.45f, (zoom - 1f) / (Steps - 1));
+    public static float FieldAt(int zoom) => WidestField * MathF.Pow(ReferenceField / WidestField, (zoom - 1f) / (ReferenceStep - 1));
 
-    public MountedSight Aim(float mouseYaw, float mousePitch, bool dragging)
+    public MountedSight Aim(float mouseYaw, float mousePitch, bool dragging, TelescopeOptics optics)
     {
         if (!dragging || !float.IsFinite(mouseYaw) || !float.IsFinite(mousePitch)) return this;
 
-        var field = FieldAt(Zoom);
+        var field = optics.FieldAt(Zoom);
         var delta = MathF.IEEERemainder(mouseYaw - Yaw, MathF.Tau);
         return this with
         {

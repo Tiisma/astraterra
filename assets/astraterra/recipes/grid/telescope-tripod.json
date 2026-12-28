@@ -1,0 +1,10 @@
+{
+  "ingredientPattern": " B , W ,W W",
+  "ingredients": {
+    "B": { "type": "item", "code": "game:ingot-brass" },
+    "W": { "type": "item", "code": "game:stick" }
+  },
+  "width": 3,
+  "height": 3,
+  "output": { "type": "block", "code": "astraterra:telescopetripod", "quantity": 1 }
+}
