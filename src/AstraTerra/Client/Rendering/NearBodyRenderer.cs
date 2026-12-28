@@ -220,7 +220,7 @@ public sealed class NearBodyRenderer : IRenderer
             {
                 try
                 {
-                    spheres.Draw(placed, casters, calendar.TotalDays, Math.Clamp(calendar.DayLightStrength, 0f, 1f),
+                    spheres.Draw(placed, casters, calendar.TotalDays, (float)SkyDaylight.Read(api),
                         modelMatrix, Telescope?.SkyScale() ?? default);
                     return;
                 }
@@ -252,7 +252,7 @@ public sealed class NearBodyRenderer : IRenderer
             shader.RgbaLightIn = ColorUtil.WhiteArgbVec;
             ((IShaderProgram)shader).UniformMatrix("modelMatrix", modelMatrix);
 
-            var daylight = Math.Clamp(calendar.DayLightStrength, 0.0, 1.0);
+            var daylight = SkyDaylight.Read(api);
 
             // Farthest first, and every body is told what is still to come in front of it, so it
             // can be cut away where a nearer globe blocks it rather than drawn under one and left

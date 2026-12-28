@@ -194,6 +194,19 @@ public sealed class AstraTerraModSystem : ModSystem
             () => clientLongitudeAwareSunInstaller?.SolarRevision ?? 0L,
             () => clientLongitudeAwareSunInstaller?.CurrentSolarDelegate);
         clientNearBodyLightInstaller.SetSource(nearBodyLightSource);
+
+        // Planetshine through the weather: read on the main thread twice a second, applied by the
+        // lighting patch on whatever thread asks.
+        api.Event.RegisterGameTickListener(
+            _ =>
+            {
+                if (clientNearBodyLightInstaller?.Controller is { } light)
+                {
+                    var air = SkyAirReader.Read(api);
+                    light.SetPlanetshineWeatherShare(SkyWeather.PlanetshineWeatherShare(air.CloudDensity, air.FogRatio, air.WeatherFog));
+                }
+            },
+            500);
         SkyStarSunMoonRenderer.Reset();
         AstrolabeReadingState.Reset();
         AstrolabeCalibrationState.Reset();

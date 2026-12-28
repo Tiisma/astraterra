@@ -239,7 +239,7 @@ public sealed class ConstellationOverlayRenderer : IRenderer
         }
 
         var calendar = api.World.Calendar;
-        var darkness = 1.0 - calendar.DayLightStrength;
+        var darkness = 1.0 - SkyDaylight.Read(api);
         var surface = Surface;
 
         // This pass is the drawing hand, not the sky: it exists to project stars so one can be

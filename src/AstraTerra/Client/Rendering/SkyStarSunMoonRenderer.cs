@@ -231,6 +231,12 @@ public static class SkyStarSunMoonRenderer
     // heap objects a second. The shader uploads a uniform the moment it is assigned, so one mutable
     // instance can serve every draw.
     private static readonly Vec4f ScratchTint = new(1f, 1f, 1f, 1f);
+
+    // What the weather's fog lets through of everything behind it this frame. Scene fog is switched
+    // off for this pass, so without this a dust storm -- nearly all fog and hardly any cloud -- left
+    // a clear starry sky over a dark night. Clouds are not counted: they are drawn after the sky and
+    // cover it themselves.
+    private static float fogOpacity = 1f;
     private static readonly Vec4f ScratchLight = new(1f, 1f, 1f, 1f);
 
     // The fog the sky is drawn under, which is none. Black rather than white so that the one term
@@ -673,12 +679,13 @@ public static class SkyStarSunMoonRenderer
         }
 
         var calendar = api.World.Calendar;
-        var naturalDarkness = 1.0 - calendar.DayLightStrength;
+        var skyDaylight = SkyDaylight.Read(api);
+        var naturalDarkness = 1.0 - skyDaylight;
         var renderDarkness = forceDaylightStars ? 1.0 : naturalDarkness;
         if (!ShouldRenderForDarkness(naturalDarkness, forceDaylightStars))
         {
             meteorVisuals.Clear();
-            LogSkyStep(dt, "skipped daylight: daylight={0:0.00}; darkness={1:0.00}", calendar.DayLightStrength, naturalDarkness);
+            LogSkyStep(dt, "skipped daylight: daylight={0:0.00}; darkness={1:0.00}", skyDaylight, naturalDarkness);
             return false;
         }
 
@@ -903,7 +910,7 @@ public static class SkyStarSunMoonRenderer
             quadModel,
             imageSize,
             dt,
-            calendar.DayLightStrength,
+            (float)skyDaylight,
             playerPos.Yaw,
             playerPos.Pitch,
             forceDaylightStars);
@@ -961,6 +968,7 @@ public static class SkyStarSunMoonRenderer
         var faintStarAngularScale = sextantField * StarBillboardSizing.CalculateFaintStarAngularScale(useTelescopeSprites, fovMultiplier);
         var planetAngularScale = sextantField * StarBillboardSizing.CalculatePlanetAngularScale(useTelescopeSprites, fovMultiplier);
         var drawnCount = 0;
+        fogOpacity = SkyWeather.FogOpacity(SkyAirReader.Read(clientApi));
         var smallestDrawnSize = double.MaxValue;
         var largestDrawnSize = 0.0;
         var modelMatrixBuffer = new float[16];
@@ -1026,9 +1034,9 @@ public static class SkyStarSunMoonRenderer
 
                 // Additive blending makes draw order between these irrelevant, which is what lets a
                 // star's glow and its core sit in different meshes.
-                drawnCount += DrawBillboardBatch(clientApi, shader, brightStarMesh, BrightStarBillboards.Count, brightStarTextureId, starResidualRotation, modelMatrixBuffer);
-                drawnCount += DrawBillboardBatch(clientApi, shader, faintStarMesh, FaintStarBillboards.Count, dimStarTextureId, starResidualRotation, modelMatrixBuffer);
-                drawnCount += DrawBillboardBatch(clientApi, shader, planetMesh, PlanetBillboards.Count, planetTextureId, starResidualRotation, modelMatrixBuffer);
+                drawnCount += DrawBillboardBatch(clientApi, shader, brightStarMesh, BrightStarBillboards.Count, brightStarTextureId, starResidualRotation, modelMatrixBuffer, fogOpacity);
+                drawnCount += DrawBillboardBatch(clientApi, shader, faintStarMesh, FaintStarBillboards.Count, dimStarTextureId, starResidualRotation, modelMatrixBuffer, fogOpacity);
+                drawnCount += DrawBillboardBatch(clientApi, shader, planetMesh, PlanetBillboards.Count, planetTextureId, starResidualRotation, modelMatrixBuffer, fogOpacity);
 
                 for (var index = 0; index < visibleStars.Count; index++)
                 {
@@ -1109,7 +1117,8 @@ public static class SkyStarSunMoonRenderer
                     CometBillboards.Count,
                     planetTextureId,
                     Matrix4.Identity,
-                    modelMatrixBuffer);
+                    modelMatrixBuffer,
+                    fogOpacity);
                 RenderCometTails(clientApi, shader, modelMatrixBuffer);
             }
         }
@@ -1443,7 +1452,8 @@ public static class SkyStarSunMoonRenderer
         int count,
         int textureId,
         Matrix4 residualRotation,
-        float[] modelMatrixBuffer)
+        float[] modelMatrixBuffer,
+        float alpha = 1f)
     {
         if (mesh is null || count == 0 || textureId == 0)
         {
@@ -1453,7 +1463,7 @@ public static class SkyStarSunMoonRenderer
         var modelMatrix = BuildSkyModelMatrix(clientApi, residualRotation);
 
         ((IShaderProgram)shader).Uniform("skyShaded", 0);
-        shader.RgbaTint = ColorUtil.WhiteArgbVec;
+        shader.RgbaTint = alpha >= 1f ? ColorUtil.WhiteArgbVec : Set(ScratchTint, 1f, 1f, 1f, alpha);
         shader.RgbaLightIn = ColorUtil.WhiteArgbVec;
         shader.Tex2D = textureId;
         CopyToFloatArray(modelMatrix, modelMatrixBuffer);
@@ -1571,7 +1581,7 @@ public static class SkyStarSunMoonRenderer
         var modelMatrix = Matrix4.CreateTranslation(0f, verticalOrigin, 0f);
 
         ((IShaderProgram)shader).Uniform("skyShaded", 0);
-        shader.RgbaTint = ColorUtil.WhiteArgbVec;
+        shader.RgbaTint = fogOpacity >= 1f ? ColorUtil.WhiteArgbVec : Set(ScratchTint, 1f, 1f, 1f, fogOpacity);
         shader.RgbaLightIn = ColorUtil.WhiteArgbVec;
         shader.Tex2D = skyMarkTextureId;
         CopyToFloatArray(modelMatrix, modelMatrixBuffer);
@@ -1649,7 +1659,7 @@ public static class SkyStarSunMoonRenderer
         var modelMatrix = BuildSkyModelMatrix(clientApi, Matrix4.Identity);
 
         ((IShaderProgram)shader).Uniform("skyShaded", 0);
-        shader.RgbaTint = ColorUtil.WhiteArgbVec;
+        shader.RgbaTint = fogOpacity >= 1f ? ColorUtil.WhiteArgbVec : Set(ScratchTint, 1f, 1f, 1f, fogOpacity);
         shader.RgbaLightIn = ColorUtil.WhiteArgbVec;
         shader.Tex2D = skyMarkTextureId;
         CopyToFloatArray(modelMatrix, modelMatrixBuffer);
@@ -1732,7 +1742,7 @@ public static class SkyStarSunMoonRenderer
         // amber of the reddened bulge to the neutral outer arms, and a tint would push all of it the
         // same way. How far the band has set is on the vertices instead.
         ((IShaderProgram)shader).Uniform("skyShaded", 0);
-        shader.RgbaTint = Set(ScratchTint, 1f, 1f, 1f, milkyWay.Alpha);
+        shader.RgbaTint = Set(ScratchTint, 1f, 1f, 1f, milkyWay.Alpha * fogOpacity);
         shader.RgbaLightIn = ColorUtil.WhiteArgbVec;
         shader.Tex2D = milkyWayTexture.TextureId;
         CopyToFloatArray(modelMatrix, modelMatrixBuffer);
@@ -2006,7 +2016,7 @@ public static class SkyStarSunMoonRenderer
             return;
         }
 
-        var alpha = DeepSkyPlateVisibility.CalculateOpacity(deepSkyObject.Brightness, fovMultiplier, naturalDarkness);
+        var alpha = DeepSkyPlateVisibility.CalculateOpacity(deepSkyObject.Brightness, fovMultiplier, naturalDarkness) * fogOpacity;
         if (alpha <= 0.001f)
         {
             return;
