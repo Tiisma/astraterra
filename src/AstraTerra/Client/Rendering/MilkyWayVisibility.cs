@@ -22,6 +22,12 @@ public static class MilkyWayVisibility
     public const double FullMoonWashout = 0.85;
 
     /// <summary>
+    /// Telescope field multiplier at which the band is gone: the brass scope's middle zoom step,
+    /// where a texel of the glow map is about five pixels wide and its grain starts to show.
+    /// </summary>
+    public const float ZoomFadeEndFovMultiplier = 0.25f;
+
+    /// <summary>
     /// Opacity the band draws at, from the night's darkness, the moon, and the player's setting.
     /// </summary>
     /// <param name="darkness">1 minus the daylight strength, or 1 when daylight stars are forced.</param>
@@ -46,5 +52,28 @@ public static class MilkyWayVisibility
         var opacity = MaximumOpacity * night * moonlit * configuredBrightness;
 
         return (float)Math.Clamp(opacity, 0.0, 1.0);
+    }
+
+    /// <summary>
+    /// How much of the band is left at the telescope's current field: all of it to the naked eye and
+    /// at the scope's widest, none by <see cref="ZoomFadeEndFovMultiplier"/>.
+    /// </summary>
+    /// <remarks>
+    /// The glow map is a whole-sky picture with a texel of about 0.09 deg, and its grain is the
+    /// survey's faintest stars. Unmagnified that grain is finer than a screen pixel; at full zoom
+    /// each texel is a dozen pixels wide and the grain reads as blotches over whatever is in the
+    /// eyepiece. Smoother filtering only softens the blotches, so the band leaves instead, and is
+    /// gone before the deep-sky plates have properly come up.
+    /// </remarks>
+    /// <param name="fovMultiplier">The telescope's field multiplier, or 1 when nothing is magnifying.</param>
+    public static float CalculateZoomFade(float fovMultiplier)
+    {
+        if (!float.IsFinite(fovMultiplier))
+        {
+            return 1f;
+        }
+
+        const float widest = DeepSkyPlateVisibility.WideTelescopeFovMultiplier;
+        return Math.Clamp((fovMultiplier - ZoomFadeEndFovMultiplier) / (widest - ZoomFadeEndFovMultiplier), 0f, 1f);
     }
 }

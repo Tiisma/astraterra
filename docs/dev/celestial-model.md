@@ -399,6 +399,12 @@ a point source and survives a bright sky; surface brightness is the first thing 
 away. So the band is gone below `TwilightFloor` darkness, and a full moon removes most of what is
 left. A Milky Way that ignored either would read as a decal painted on the sky.
 
+It also gives way to magnification. A texel of the map is about 0.09 deg, so at the brass scope's
+full zoom the survey's grain is a dozen pixels wide and covers the field in blotches.
+`MilkyWayVisibility.CalculateZoomFade` takes the band from full strength at the scope's widest field
+to nothing at the brass scope's middle zoom step (`ZoomFadeEndFovMultiplier`), before the grain is
+wide enough to see and before the deep-sky plates have properly come up.
+
 `MilkyWayBrightness` in `ModConfig/astraterra.json` scales the result, clamped to 0–2, and zero
 switches the band off entirely.
 
